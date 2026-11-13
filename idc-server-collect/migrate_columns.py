@@ -39,6 +39,7 @@ def _add_enum_value_if_missing(enum_type: str, value: str):
 
 def run_migrations():
     _add_column_if_missing("dealers", "operator_id", "INTEGER")
+    _add_column_if_missing("dealers", "approval_status", "VARCHAR(20) DEFAULT 'approved'")
     _add_column_if_missing("users", "operator_id", "INTEGER")
     _add_column_if_missing("settlements", "operator_fee_amount", "FLOAT DEFAULT 0.0")
     _add_column_if_missing("settlements", "operator_paid", "BOOLEAN DEFAULT FALSE")

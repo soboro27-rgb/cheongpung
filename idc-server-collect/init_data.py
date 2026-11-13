@@ -69,17 +69,6 @@ def seed():
     else:
         print("- 운영사 포스라 이미 존재")
 
-    # ── 운영사 관리자 계정 ──────────────────────
-    if not db.query(models.User).filter(models.User.login_id == "operator1").first():
-        db.add(models.User(
-            login_id="operator1",
-            password_hash=_hash("operator1234"),
-            name="운영사관리자",
-            role=UserRole.OPERATOR_ADMIN,
-            operator_id=operator.id,
-        ))
-        print("✓ operator1 계정 생성")
-
     # ── 샘플 딜러 (기존, 운영사 미소속 → 3단: 매입사→딜러→고객, 회귀 테스트 기준) ─
     dealer = db.query(models.Dealer).filter(models.Dealer.dealer_code == "KTDS").first()
     if not dealer:
@@ -124,28 +113,6 @@ def seed():
     else:
         print("- 딜러2 SFS 딜러 이미 존재")
 
-    # ── 딜러2 관리자 계정 ────────────────────
-    if not db.query(models.User).filter(models.User.login_id == "dealer2").first():
-        db.add(models.User(
-            login_id="dealer2",
-            password_hash=_hash("dealer1234"),
-            name="딜러2관리자",
-            role=UserRole.DEALER_ADMIN,
-            dealer_id=dealer2.id,
-        ))
-        print("✓ dealer2 계정 생성")
-
-    # ── 딜러 관리자 계정 ──────────────────────
-    if not db.query(models.User).filter(models.User.login_id == "dealer1").first():
-        db.add(models.User(
-            login_id="dealer1",
-            password_hash=_hash("dealer1234"),
-            name="딜러관리자",
-            role=UserRole.DEALER_ADMIN,
-            dealer_id=dealer.id,
-        ))
-        print("✓ dealer1 계정 생성")
-
     # ── 샘플 고객사 ────────────────────────────
     customer = db.query(models.Customer).filter(models.Customer.customer_code == "KAKAO").first()
     if not customer:
@@ -163,43 +130,6 @@ def seed():
         print("✓ 고객사: 카카오")
     else:
         print("- 고객사 카카오 이미 존재")
-
-    # ── 고객사 관리자 계정 ───────────────────
-    existing_c1 = db.query(models.User).filter(models.User.login_id == "customer1").first()
-    if not existing_c1:
-        db.add(models.User(
-            login_id="customer1",
-            password_hash=_hash("customer1234"),
-            name="고객사관리자",
-            role=UserRole.CUSTOMER_ADMIN,
-            dealer_id=dealer.id,
-            customer_id=customer.id,
-        ))
-        print("✓ customer1 계정 생성")
-    elif existing_c1.customer_id is None:
-        existing_c1.customer_id = customer.id
-        existing_c1.dealer_id = dealer.id
-        print("✓ customer1 customer_id 업데이트")
-
-    # ── customer_id 누락된 고객사 역할 유저 일괄 보정 ──
-    orphan_users = db.query(models.User).filter(
-        models.User.role.in_([UserRole.CUSTOMER_ADMIN, UserRole.CUSTOMER_STAFF]),
-        models.User.customer_id == None,
-    ).all()
-    for u in orphan_users:
-        u.customer_id = customer.id
-        u.dealer_id = dealer.id
-        print(f"✓ {u.login_id} customer_id 보정")
-
-    # ── WM 수거기사 계정 ─────────────────────
-    if not db.query(models.User).filter(models.User.login_id == "collector1").first():
-        db.add(models.User(
-            login_id="collector1",
-            password_hash=_hash("collect1234"),
-            name="수거기사1",
-            role=UserRole.WM_COLLECTOR,
-        ))
-        print("✓ collector1 계정 생성")
 
     # ── 샘플 서버 기준가 ─────────────────────
     if db.query(models.ServerPriceRef).count() == 0:
@@ -223,13 +153,7 @@ def seed():
 
     db.commit()
     print("\n✅ 초기 데이터 시드 완료")
-    print("\n계정 목록:")
-    print("  admin      / admin1234     — 슈퍼관리자 (WM)")
-    print("  collector1 / collect1234   — 수거기사   (WM)")
-    print("  operator1  / operator1234  — 운영사 관리자 (월드메모리 파트너스)")
-    print("  dealer1    / dealer1234    — 딜러 관리자 (KT DS, 3단 정산)")
-    print("  dealer2    / dealer1234    — 딜러 관리자 (SFS 딜러, 운영사 소속 4단 정산)")
-    print("  customer1  / customer1234  — 고객사 관리자 (카카오)")
+    print("  계정: admin / admin1234 (관리자) 외 데모 계정은 시드하지 않습니다. 딜러는 /register/dealer 로 가입 신청")
 
 
 if __name__ == "__main__":

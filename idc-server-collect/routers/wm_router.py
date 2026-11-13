@@ -176,7 +176,16 @@ async def dealer_create(request: Request, db: Session = Depends(get_db)):
     except (ValueError, TypeError):
         operator_id = None
 
+    login_id = form.get("login_id", "").strip()
+    password = form.get("password", "")
+    if login_id or password:
+        if not login_id or len(password) < 6:
+            return RedirectResponse("/wm/dealers?error=account_invalid", status_code=302)
+        if db.query(models.User).filter(models.User.login_id == login_id).first():
+            return RedirectResponse("/wm/dealers?error=login_id_exists", status_code=302)
+
     dealer = models.Dealer(
+        approval_status="approved",
         operator_id=operator_id,
         name=form.get("name", "").strip(),
         business_no=form.get("business_no", "").strip(),
@@ -198,8 +207,40 @@ async def dealer_create(request: Request, db: Session = Depends(get_db)):
         except (ValueError, TypeError):
             pass
 
+    # 로그인 계정 동시 생성 (선택)
+    if login_id:
+        db.add(models.User(
+            login_id=login_id, password_hash=_hash(password),
+            name=dealer.manager_name or dealer.name,
+            email=dealer.manager_email, phone=dealer.manager_phone,
+            role=UserRole.DEALER_ADMIN, dealer_id=dealer.id,
+        ))
+
     db.commit()
-    return RedirectResponse("/wm/dealers", status_code=302)
+    return RedirectResponse("/wm/dealers?success=created", status_code=302)
+
+
+@router.post("/dealers/{dealer_id}/approve")
+def dealer_approve(request: Request, dealer_id: int, db: Session = Depends(get_db)):
+    u, redir = _check_super(request)
+    if redir: return redir
+    dealer = db.query(models.Dealer).filter(models.Dealer.id == dealer_id).first()
+    if dealer:
+        dealer.approval_status = "approved"
+        dealer.is_active = True
+        db.commit()
+    return RedirectResponse("/wm/dealers?success=approved", status_code=302)
+
+
+@router.post("/dealers/{dealer_id}/reject")
+def dealer_reject(request: Request, dealer_id: int, db: Session = Depends(get_db)):
+    u, redir = _check_super(request)
+    if redir: return redir
+    dealer = db.query(models.Dealer).filter(models.Dealer.id == dealer_id).first()
+    if dealer:
+        dealer.approval_status = "rejected"
+        db.commit()
+    return RedirectResponse("/wm/dealers?success=rejected", status_code=302)
 
 
 @router.get("/dealers/{dealer_id}", response_class=HTMLResponse)
@@ -216,6 +257,71 @@ def dealer_detail(request: Request, dealer_id: int, db: Session = Depends(get_db
     return templates.TemplateResponse(request, "wm/dealer_detail.html", {"session": request.session,
         "dealer": dealer, "centers": centers,
         "customers": customers, "users": users, "operators": operators})
+
+
+@router.post("/dealers/{dealer_id}/edit")
+async def dealer_edit(request: Request, dealer_id: int, db: Session = Depends(get_db)):
+    """딜러 기본정보 수정 (담당자/연락처/이메일/정산방식/수수료/담당 IDC)"""
+    u, redir = _check_super(request)
+    if redir: return redir
+    dealer = db.query(models.Dealer).filter(models.Dealer.id == dealer_id).first()
+    if not dealer:
+        return RedirectResponse("/wm/dealers", status_code=302)
+    form = await request.form()
+    name = form.get("name", "").strip()
+    if name:
+        dealer.name = name
+    dealer.business_no = form.get("business_no", "").strip()
+    dealer.manager_name = form.get("manager_name", "").strip()
+    dealer.manager_phone = form.get("manager_phone", "").strip()
+    dealer.manager_email = form.get("manager_email", "").strip()
+    if form.get("settlement_type") in ("direct", "via_dealer"):
+        dealer.settlement_type = form.get("settlement_type")
+    if form.get("fee_type") in ("percent", "fixed"):
+        dealer.fee_type = form.get("fee_type")
+    try:
+        dealer.fee_value = float(form.get("fee_value", 0) or 0)
+    except ValueError:
+        pass
+    # 담당 IDC 재설정
+    db.query(models.DealerIdcCenter).filter(models.DealerIdcCenter.dealer_id == dealer.id).delete()
+    for cid in form.getlist("idc_center_ids[]"):
+        try:
+            db.add(models.DealerIdcCenter(dealer_id=dealer.id, idc_center_id=int(cid)))
+        except (ValueError, TypeError):
+            pass
+    db.commit()
+    return RedirectResponse(f"/wm/dealers/{dealer_id}?success=dealer_updated", status_code=302)
+
+
+@router.post("/dealers/{dealer_id}/account")
+async def dealer_account_create(request: Request, dealer_id: int, db: Session = Depends(get_db)):
+    """딜러 상세 화면에서 바로 로그인 계정 생성 (딜러 관리자/직원)"""
+    u, redir = _check_super(request)
+    if redir: return redir
+    dealer = db.query(models.Dealer).filter(models.Dealer.id == dealer_id).first()
+    if not dealer:
+        return RedirectResponse("/wm/dealers", status_code=302)
+    form = await request.form()
+    login_id = form.get("login_id", "").strip()
+    password = form.get("password", "")
+    base = f"/wm/dealers/{dealer_id}"
+    if not login_id or not password:
+        return RedirectResponse(f"{base}?error=account_required", status_code=302)
+    if db.query(models.User).filter(models.User.login_id == login_id).first():
+        return RedirectResponse(f"{base}?error=login_id_exists", status_code=302)
+    role = UserRole.DEALER_STAFF if form.get("role") == "dealer_staff" else UserRole.DEALER_ADMIN
+    db.add(models.User(
+        login_id=login_id,
+        password_hash=_hash(password),
+        name=form.get("name", "").strip() or dealer.manager_name or dealer.name,
+        email=form.get("email", "").strip() or dealer.manager_email or "",
+        phone=form.get("phone", "").strip() or dealer.manager_phone or "",
+        role=role,
+        dealer_id=dealer.id,
+    ))
+    db.commit()
+    return RedirectResponse(f"{base}?success=account_created", status_code=302)
 
 
 @router.post("/dealers/{dealer_id}/operator")
@@ -356,6 +462,27 @@ async def user_create(request: Request, db: Session = Depends(get_db)):
     ))
     db.commit()
     return RedirectResponse("/wm/users", status_code=302)
+
+
+@router.post("/users/reset-all")
+async def user_reset_all(request: Request, db: Session = Depends(get_db)):
+    """현재 로그인한 관리자를 제외한 모든 계정 삭제 (확인 문구 '초기화' 필요)"""
+    u, redir = _check_super(request)
+    if redir: return redir
+    form = await request.form()
+    if str(form.get("confirm", "")).strip() != "초기화":
+        return RedirectResponse("/wm/users?err=confirm", status_code=302)
+    ids = [x.id for x in db.query(models.User.id).filter(models.User.id != u["user_id"]).all()]
+    if ids:
+        db.query(models.ServerAsset).filter(models.ServerAsset.locked_by.in_(ids)).update(
+            {"locked_by": None}, synchronize_session=False)
+        db.query(models.AssetEditLog).filter(models.AssetEditLog.user_id.in_(ids)).update(
+            {"user_id": None}, synchronize_session=False)
+        db.query(models.LoginLog).filter(models.LoginLog.user_id.in_(ids)).update(
+            {"user_id": None}, synchronize_session=False)
+        db.query(models.User).filter(models.User.id.in_(ids)).delete(synchronize_session=False)
+    db.commit()
+    return RedirectResponse(f"/wm/users?reset_all={len(ids)}", status_code=302)
 
 
 @router.post("/users/{user_id}/toggle")

@@ -37,6 +37,16 @@ async def login(request: Request, db: Session = Depends(get_db)):
     ).first()
 
     action = "login_failed"
+    if user and user.dealer_id and user.role.value.startswith("dealer") \
+            and (user.dealer.approval_status or "approved") != "approved":
+        pending = user.dealer.approval_status == "pending"
+        msg = "가입 승인 대기 중입니다. 관리자 승인 후 로그인할 수 있습니다." if pending \
+            else "가입이 반려되었습니다. 관리자에게 문의해 주세요."
+        db.add(models.LoginLog(user_id=None, login_id=login_id, role="", action="login_failed",
+            ip_address=request.client.host if request.client else "",
+            user_agent=request.headers.get("user-agent", "")[:300]))
+        db.commit()
+        return templates.TemplateResponse(request, "login.html", {"error": msg}, status_code=403)
     if user and _verify(password, user.password_hash):
         action = "login_success"
         request.session["user_id"]   = user.id
@@ -72,6 +82,59 @@ async def login(request: Request, db: Session = Depends(get_db)):
             status_code=401,
         )
     return RedirectResponse("/", status_code=302)
+
+
+def _next_dealer_code(db: Session) -> str:
+    n = db.query(models.Dealer).count() + 1
+    while True:
+        code = f"D{n:04d}"
+        if not db.query(models.Dealer).filter(models.Dealer.dealer_code == code).first():
+            return code
+        n += 1
+
+
+@router.get("/register/dealer", response_class=HTMLResponse)
+def register_dealer_page(request: Request):
+    return templates.TemplateResponse(request, "register_dealer.html", {"error": "", "done": False, "f": {}})
+
+
+@router.post("/register/dealer", response_class=HTMLResponse)
+async def register_dealer(request: Request, db: Session = Depends(get_db)):
+    form = await request.form()
+    f = {k: str(form.get(k, "")).strip() for k in
+         ("name", "business_no", "manager_name", "manager_phone", "manager_email", "login_id")}
+    password = str(form.get("password", ""))
+    confirm = str(form.get("password_confirm", ""))
+
+    def fail(msg):
+        return templates.TemplateResponse(request, "register_dealer.html",
+            {"error": msg, "done": False, "f": f}, status_code=400)
+
+    if not f["name"] or not f["manager_name"] or not f["login_id"]:
+        return fail("업체명, 담당자명, 아이디는 필수입니다.")
+    if len(password) < 6:
+        return fail("비밀번호는 6자 이상이어야 합니다.")
+    if password != confirm:
+        return fail("비밀번호 확인이 일치하지 않습니다.")
+    if db.query(models.User).filter(models.User.login_id == f["login_id"]).first():
+        return fail("이미 사용 중인 아이디입니다.")
+    if f["business_no"] and db.query(models.Dealer).filter(models.Dealer.business_no == f["business_no"]).first():
+        return fail("이미 등록된 사업자번호입니다. 관리자에게 문의해 주세요.")
+
+    dealer = models.Dealer(
+        name=f["name"], business_no=f["business_no"], manager_name=f["manager_name"],
+        manager_phone=f["manager_phone"], manager_email=f["manager_email"],
+        dealer_code=_next_dealer_code(db), approval_status="pending",
+    )
+    db.add(dealer)
+    db.flush()
+    db.add(models.User(
+        login_id=f["login_id"], password_hash=_hash(password), name=f["manager_name"],
+        email=f["manager_email"], phone=f["manager_phone"],
+        role=models.UserRole.DEALER_ADMIN, dealer_id=dealer.id,
+    ))
+    db.commit()
+    return templates.TemplateResponse(request, "register_dealer.html", {"error": "", "done": True, "f": {}})
 
 
 @router.get("/change-password", response_class=HTMLResponse)

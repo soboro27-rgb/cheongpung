@@ -109,6 +109,8 @@ class Dealer(Base):
     fee_type        = Column(SAEnum(FeeType), default=FeeType.PERCENT)
     fee_value       = Column(Float, default=0.0)   # 정액(원) 또는 비율(%)
     is_active       = Column(Boolean, default=True)
+    # 가입 승인 상태: pending(승인대기) / approved(승인) / rejected(반려). 기존 딜러는 approved.
+    approval_status = Column(String(20), default="approved")
     created_at      = Column(DateTime, default=datetime.now)
 
     operator     = relationship("Operator", back_populates="dealers")

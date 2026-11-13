@@ -32,6 +32,41 @@
         {% else %}
         <span class="text-muted">없음</span>
         {% endfor %}
+        {% if session.role == 'super_admin' %}
+        <hr class="my-2"/>
+        <details {% if request.query_params.get('edit') %}open{% endif %}>
+          <summary class="btn btn-sm btn-outline-primary">정보 수정</summary>
+          <form method="post" action="/wm/dealers/{{ dealer.id }}/edit" class="mt-2 d-grid gap-2">
+            <label class="text-muted">딜러명<input type="text" name="name" value="{{ dealer.name }}" class="form-control form-control-sm" required /></label>
+            <label class="text-muted">사업자번호<input type="text" name="business_no" value="{{ dealer.business_no or '' }}" class="form-control form-control-sm" /></label>
+            <label class="text-muted">담당자<input type="text" name="manager_name" value="{{ dealer.manager_name or '' }}" class="form-control form-control-sm" /></label>
+            <label class="text-muted">연락처<input type="text" name="manager_phone" value="{{ dealer.manager_phone or '' }}" class="form-control form-control-sm" /></label>
+            <label class="text-muted">이메일<input type="email" name="manager_email" value="{{ dealer.manager_email or '' }}" class="form-control form-control-sm" /></label>
+            <label class="text-muted">정산방식
+              <select name="settlement_type" class="form-select form-select-sm">
+                <option value="direct" {% if dealer.settlement_type.value == 'direct' %}selected{% endif %}>직지급 (WM→고객)</option>
+                <option value="via_dealer" {% if dealer.settlement_type.value == 'via_dealer' %}selected{% endif %}>딜러 경유</option>
+              </select>
+            </label>
+            <div class="d-flex gap-2">
+              <select name="fee_type" class="form-select form-select-sm">
+                <option value="percent" {% if dealer.fee_type.value == 'percent' %}selected{% endif %}>수수료 (%)</option>
+                <option value="fixed" {% if dealer.fee_type.value == 'fixed' %}selected{% endif %}>정액 (원)</option>
+              </select>
+              <input type="number" step="0.1" name="fee_value" value="{{ dealer.fee_value }}" class="form-control form-control-sm" />
+            </div>
+            <label class="text-muted">담당 IDC 센터 (복수 선택)
+              <select name="idc_center_ids[]" class="form-select form-select-sm" multiple>
+                {% set linked = dealer.idc_links | map(attribute='idc_center_id') | list %}
+                {% for c in centers %}
+                <option value="{{ c.id }}" {% if c.id in linked %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button class="btn btn-sm btn-primary">저장</button>
+          </form>
+        </details>
+        {% endif %}
       </div>
     </div>
 
@@ -88,6 +123,29 @@
         계정 ({{ users|length }}개)
         <a href="/wm/users" class="btn btn-sm btn-outline-primary py-0">전체 계정 관리</a>
       </div>
+      {% if session.role == 'super_admin' %}
+      <div class="card-body border-bottom small">
+        {% if request.query_params.get('success') == 'account_created' %}<div class="alert alert-success py-1">계정이 생성되었습니다.</div>{% endif %}
+        {% if request.query_params.get('error') == 'login_id_exists' %}<div class="alert alert-danger py-1">이미 사용 중인 아이디입니다.</div>{% endif %}
+        {% if request.query_params.get('error') == 'account_required' %}<div class="alert alert-danger py-1">아이디와 비밀번호는 필수입니다.</div>{% endif %}
+        <details>
+          <summary class="btn btn-sm btn-outline-primary">+ 이 딜러의 로그인 계정 만들기</summary>
+          <form method="post" action="/wm/dealers/{{ dealer.id }}/account" class="row g-2 mt-1">
+            <div class="col-md-3"><input type="text" name="login_id" class="form-control form-control-sm" placeholder="아이디 *" required /></div>
+            <div class="col-md-3"><input type="password" name="password" class="form-control form-control-sm" placeholder="비밀번호 *" required /></div>
+            <div class="col-md-3"><input type="text" name="name" class="form-control form-control-sm" placeholder="이름 (기본: 담당자)" value="{{ dealer.manager_name or '' }}" /></div>
+            <div class="col-md-3"><input type="email" name="email" class="form-control form-control-sm" placeholder="이메일" value="{{ dealer.manager_email or '' }}" /></div>
+            <div class="col-md-3">
+              <select name="role" class="form-select form-select-sm">
+                <option value="dealer_admin">딜러 관리자</option>
+                <option value="dealer_staff">딜러 직원</option>
+              </select>
+            </div>
+            <div class="col-md-2"><button class="btn btn-sm btn-primary">계정 생성</button></div>
+          </form>
+        </details>
+      </div>
+      {% endif %}
       <div class="table-responsive">
         <table class="table table-hover mb-0">
           <thead><tr><th>이름</th><th>아이디</th><th>역할</th><th>상태</th></tr></thead>

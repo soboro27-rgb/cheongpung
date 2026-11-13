@@ -17,8 +17,14 @@
 <div class="alert alert-danger py-2 small mb-3">비밀번호는 6자 이상이어야 합니다.</div>
 {% endif %}
 
+{% if request.query_params.get('reset_all') is not none %}
+<div class="alert alert-success py-2 small mb-3">계정 {{ request.query_params.get('reset_all') }}개를 삭제했습니다. (현재 로그인한 관리자 계정은 유지)</div>
+{% elif q_err == 'confirm' %}
+<div class="alert alert-danger py-2 small mb-3">확인 문구가 일치하지 않아 초기화하지 않았습니다.</div>
+{% endif %}
+
 <div class="card mb-4">
-  <div class="card-header fw-semibold small">계정 등록</div>
+  <div class="card-header fw-semibold small">계정 등록 <span class="text-muted fw-normal">— 역할: 관리자 / 딜러 / 고객</span></div>
   <div class="card-body">
     <form method="post" action="/wm/users" class="row g-2" id="userForm">
       <div class="col-md-2">
@@ -33,23 +39,9 @@
       <div class="col-md-2">
         <select name="role" class="form-select form-select-sm" id="roleSelect" required onchange="onRoleChange()">
           <option value="">역할 선택 *</option>
-          <optgroup label="WorldMemory">
-            <option value="super_admin">슈퍼관리자</option>
-            <option value="wm_collector">수거기사</option>
-            <option value="wm_inspector">검수자</option>
-          </optgroup>
-          <optgroup label="운영사">
-            <option value="operator_admin">운영사 관리자</option>
-            <option value="operator_staff">운영사 직원</option>
-          </optgroup>
-          <optgroup label="딜러">
-            <option value="dealer_admin">딜러 관리자</option>
-            <option value="dealer_staff">딜러 직원</option>
-          </optgroup>
-          <optgroup label="고객사">
-            <option value="customer_admin">고객사 관리자</option>
-            <option value="customer_staff">고객사 직원</option>
-          </optgroup>
+          <option value="super_admin">관리자</option>
+          <option value="dealer_admin">딜러</option>
+          <option value="customer_admin">고객</option>
         </select>
       </div>
       <div class="col-md-2" id="operatorSel" style="display:none">
@@ -161,23 +153,9 @@
                 <label class="form-label form-label-sm text-muted mb-0">역할</label>
                 <select name="role" class="form-select form-select-sm" style="width:140px"
                   onchange="onEditRoleChange({{ usr.id }}, this.value)">
-                  <optgroup label="WorldMemory">
-                    <option value="super_admin" {% if usr.role.value == 'super_admin' %}selected{% endif %}>슈퍼관리자</option>
-                    <option value="wm_collector" {% if usr.role.value == 'wm_collector' %}selected{% endif %}>수거기사</option>
-                    <option value="wm_inspector" {% if usr.role.value == 'wm_inspector' %}selected{% endif %}>검수자</option>
-                  </optgroup>
-                  <optgroup label="운영사">
-                    <option value="operator_admin" {% if usr.role.value == 'operator_admin' %}selected{% endif %}>운영사 관리자</option>
-                    <option value="operator_staff" {% if usr.role.value == 'operator_staff' %}selected{% endif %}>운영사 직원</option>
-                  </optgroup>
-                  <optgroup label="딜러">
-                    <option value="dealer_admin" {% if usr.role.value == 'dealer_admin' %}selected{% endif %}>딜러 관리자</option>
-                    <option value="dealer_staff" {% if usr.role.value == 'dealer_staff' %}selected{% endif %}>딜러 직원</option>
-                  </optgroup>
-                  <optgroup label="고객사">
-                    <option value="customer_admin" {% if usr.role.value == 'customer_admin' %}selected{% endif %}>고객사 관리자</option>
-                    <option value="customer_staff" {% if usr.role.value == 'customer_staff' %}selected{% endif %}>고객사 직원</option>
-                  </optgroup>
+                  <option value="super_admin" {% if usr.role.value == 'super_admin' %}selected{% endif %}>관리자</option>
+                  <option value="dealer_admin" {% if usr.role.value in ('dealer_admin', 'dealer_staff') %}selected{% endif %}>딜러</option>
+                  <option value="customer_admin" {% if usr.role.value in ('customer_admin', 'customer_staff') %}selected{% endif %}>고객</option>
                 </select>
               </div>
               <div class="col-auto" id="editOperatorSel{{ usr.id }}"
@@ -224,7 +202,20 @@
     </table>
   </div>
 </div>
+
+<div class="card mt-4 border-danger">
+  <div class="card-header fw-semibold small text-danger">계정 전체 초기화</div>
+  <div class="card-body small">
+    <p class="mb-2">현재 로그인한 관리자 계정을 제외한 <strong>모든 계정을 삭제</strong>합니다. 되돌릴 수 없습니다. (딜러·고객사 정보 자체는 삭제되지 않음)</p>
+    <form method="post" action="/wm/users/reset-all" class="d-flex gap-2 align-items-center"
+      onsubmit="return confirm('정말 모든 계정을 초기화하시겠습니까?')">
+      <input type="text" name="confirm" class="form-control form-control-sm" style="width:220px" placeholder="확인을 위해 '초기화' 입력" required />
+      <button class="btn btn-sm btn-danger">전체 초기화</button>
+    </form>
+  </div>
+</div>
 {% endblock %}
+
 
 {% block scripts %}
 <script>

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}딜러 등록 신청 — 월드와이드메모리{% endblock %}
+
+{% block full_content %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center py-4"
+     style="background:linear-gradient(145deg,#04090f 0%,#081525 40%,#0a1e35 70%,#060e1c 100%);">
+  <div style="width:100%;max-width:520px;padding:0 16px;">
+    <div class="card border-0" style="border-radius:20px;overflow:hidden;box-shadow:0 28px 72px rgba(0,0,0,0.65);">
+      <div class="text-center py-4 px-4" style="background:linear-gradient(175deg,#0b1d38 0%,#0f2d52 100%);">
+        <h5 class="fw-bold mb-1" style="color:#eef4ff;">딜러 등록 신청</h5>
+        <p class="mb-0" style="color:rgba(148,185,220,0.7);font-size:0.78rem;">업체 정보를 입력하면 관리자 승인 후 로그인할 수 있습니다.</p>
+      </div>
+      <div class="card-body p-4 bg-white">
+        {% if done %}
+        <div class="text-center py-3">
+          <i class="bi bi-check-circle-fill text-success" style="font-size:2.5rem;"></i>
+          <h6 class="fw-bold mt-3">등록 신청이 접수되었습니다</h6>
+          <p class="small text-muted">관리자 승인 후 입력하신 아이디로 로그인하실 수 있습니다.</p>
+          <a href="/login" class="btn btn-primary btn-sm">로그인 화면으로</a>
+        </div>
+        {% else %}
+        {% if error %}
+        <div class="alert alert-danger py-2 small">{{ error }}</div>
+        {% endif %}
+        <form method="post" action="/register/dealer" class="row g-2">
+          <div class="col-12">
+            <label class="form-label small fw-semibold mb-1">업체명 *</label>
+            <input type="text" name="name" value="{{ f.get('name','') }}" class="form-control form-control-sm" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">사업자번호</label>
+            <input type="text" name="business_no" value="{{ f.get('business_no','') }}" class="form-control form-control-sm" placeholder="000-00-00000" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">담당자명 *</label>
+            <input type="text" name="manager_name" value="{{ f.get('manager_name','') }}" class="form-control form-control-sm" required />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">연락처</label>
+            <input type="text" name="manager_phone" value="{{ f.get('manager_phone','') }}" class="form-control form-control-sm" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">이메일</label>
+            <input type="email" name="manager_email" value="{{ f.get('manager_email','') }}" class="form-control form-control-sm" />
+          </div>
+          <div class="col-12"><hr class="my-1"/><div class="small text-muted">로그인 계정</div></div>
+          <div class="col-12">
+            <label class="form-label small fw-semibold mb-1">아이디 *</label>
+            <input type="text" name="login_id" value="{{ f.get('login_id','') }}" class="form-control form-control-sm" required autocomplete="username" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">비밀번호 * (6자 이상)</label>
+            <input type="password" name="password" class="form-control form-control-sm" required minlength="6" autocomplete="new-password" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">비밀번호 확인 *</label>
+            <input type="password" name="password_confirm" class="form-control form-control-sm" required minlength="6" autocomplete="new-password" />
+          </div>
+          <div class="col-12 mt-3">
+            <button class="btn btn-primary w-100">등록 신청</button>
+            <a href="/login" class="btn btn-link btn-sm w-100 mt-1">← 로그인으로 돌아가기</a>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
