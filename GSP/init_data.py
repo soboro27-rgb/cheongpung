@@ -47,11 +47,11 @@ def seed():
             print(f"✓ IDC 센터: {name}")
         centers[name] = c
 
-    # ── 운영사: 포스라 (4단 정산 구조) ─────
+    # ── 운영사 (4단 정산 구조) ─────
     operator = db.query(models.Operator).filter(models.Operator.operator_code == "WMOPS").first()
     if not operator:
         operator = models.Operator(
-            name="포스라",
+            name="운영사",
             business_no="234-56-78901",
             manager_name="김운영",
             manager_phone="010-2345-6789",
@@ -62,12 +62,12 @@ def seed():
         )
         db.add(operator)
         db.flush()
-        print("✓ 운영사: 포스라")
-    elif operator.name != "포스라":
-        operator.name = "포스라"
-        print("✓ 운영사 이름 보정: 포스라")
+        print("✓ 운영사 생성")
+    elif "\ud3ec\uc2a4\ub77c" in operator.name:  # DB에 남은 예전 상호만 바꾼다
+        operator.name = "운영사"
+        print("✓ 운영사 이름 보정")
     else:
-        print("- 운영사 포스라 이미 존재")
+        print("- 운영사 이미 존재")
 
     # ── 운영사 관리자 계정 ──────────────────────
     if not db.query(models.User).filter(models.User.login_id == "operator1").first():
@@ -226,7 +226,7 @@ def seed():
     print("\n계정 목록:")
     print("  admin      / admin1234     — 슈퍼관리자 (GSP)")
     print("  collector1 / collect1234   — 수거기사   (GSP)")
-    print("  operator1  / operator1234  — 운영사 관리자 (포스라)")
+    print("  operator1  / operator1234  — 운영사 관리자")
     print("  dealer1    / dealer1234    — 딜러 관리자 (KT DS, 3단 정산)")
     print("  dealer2    / dealer1234    — 딜러 관리자 (SFS 딜러, 운영사 소속 4단 정산)")
     print("  customer1  / customer1234  — 고객사 관리자 (카카오)")

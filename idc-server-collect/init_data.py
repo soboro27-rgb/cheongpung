@@ -47,11 +47,11 @@ def seed():
             print(f"✓ IDC 센터: {name}")
         centers[name] = c
 
-    # ── 운영사: 포스라 (4단 정산 구조) ─────
+    # ── 운영사 (4단 정산 구조) ─────
     operator = db.query(models.Operator).filter(models.Operator.operator_code == "WMOPS").first()
     if not operator:
         operator = models.Operator(
-            name="포스라",
+            name="운영사",
             business_no="234-56-78901",
             manager_name="김운영",
             manager_phone="010-2345-6789",
@@ -62,12 +62,12 @@ def seed():
         )
         db.add(operator)
         db.flush()
-        print("✓ 운영사: 포스라")
-    elif operator.name != "포스라":
-        operator.name = "포스라"
-        print("✓ 운영사 이름 보정: 포스라")
+        print("✓ 운영사 생성")
+    elif "\ud3ec\uc2a4\ub77c" in operator.name:  # DB에 남은 예전 상호만 바꾼다
+        operator.name = "운영사"
+        print("✓ 운영사 이름 보정")
     else:
-        print("- 운영사 포스라 이미 존재")
+        print("- 운영사 이미 존재")
 
     # ── 샘플 딜러 (기존, 운영사 미소속 → 3단: 매입사→딜러→고객, 회귀 테스트 기준) ─
     dealer = db.query(models.Dealer).filter(models.Dealer.dealer_code == "KTDS").first()
