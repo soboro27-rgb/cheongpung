@@ -1,0 +1,24 @@
+@import './styles/base.css';
+
+:root {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  background: var(--color-bg);
+}
+
+body {
+  min-width: 320px;
+  font-size: var(--font-size-body);
+}
+
+#root {
+  max-width: 480px;
+  margin: 0 auto;
+}

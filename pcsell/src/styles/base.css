@@ -1,0 +1,40 @@
+@import "./tokens.css";
+
+/* 이모지 서체(Tossface)를 본문 글꼴 맨 앞에 두면 숫자까지 이모지 글꼴로 그려져서 뺐다 */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, system-ui, "Malgun Gothic", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  letter-spacing: 0;
+  color: var(--color-text-default);
+  background: var(--color-bg);
+}
+
+/* 화면 배경이 뷰포트 전체를 채우게 한다(1-7) — 콘텐츠가 짧아도 아래쪽에
+   빈 흰 여백이 남지 않는다. dvh를 지원하는 브라우저는 두 번째 선언이 이긴다. */
+.canvas {
+  min-height: 100vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: dvh 미지원 브라우저용 vh 폴백 — 의도된 순차 오버라이드 */
+  min-height: 100dvh;
+}
+
+/* 유틸 소수 */
+.text-hint {
+  color: var(--color-text-hint);
+}
+
+.text-inverse {
+  color: var(--color-text-inverse);
+}
+
+.bg-canvas {
+  background: var(--color-bg-canvas);
+}
