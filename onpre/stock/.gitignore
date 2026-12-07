@@ -4,3 +4,12 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# ì„œë“œíŒŒí‹° í´ë¡  (ì°¸ê³ ìš©, ì €ì¥ì†Œì— í¬í•¨í•˜ì§€ ì•ŠìŒ)
+ai-tools/k-skill/
+ai-tools/korea-stock-mcp/
+ai-tools/day-trader-skill-kr/
+
+# Àç»ı¼º °¡´ÉÇÑ ´ë¿ë·® Ä³½Ã
+data/*.pkl
+data/krx/

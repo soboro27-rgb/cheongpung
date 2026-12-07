@@ -16,6 +16,7 @@ import pandas as pd
 
 import kis_api
 from config import STRATEGY, TRADE
+from obv_filter import add_obv
 
 
 @dataclass
@@ -153,6 +154,12 @@ def analyze(stock_code: str, stock_name: str) -> Optional[Signal]:
     # Weinstein 4단계 진입 금지
     if stage == "4":
         return None
+
+    # OBV 필터: OBV가 20일 이평 위일 때만 진입 (거래량 수급 확인)
+    if cfg.get("obv_filter"):
+        o = add_obv(pd.DataFrame({"close": close, "volume": volume}), cfg["ma_long"])
+        if not (o["obv"].iloc[-1] > o["obv_ma"].iloc[-1]):
+            return None
 
     # ── 매수 신호 판정 ───────────────────────────────
     if buy_score < cfg["buy_score_min"] or stage != "2":

@@ -55,6 +55,7 @@ STRATEGY = {
     "price_near_ma5":  0.02,   # Weinstein 눌림목 허용 범위 ±2%
     "buy_score_min":   4,      # 매수 최소 점수 (5점 만점)
     "ohlcv_days":      60,     # 일봉 조회 기간
+    "obv_filter":      False,  # OBV > OBV 20일 이평일 때만 진입 (단독 사용 근거 약함 → 추세필터+손절과 결합 검증 전까지 OFF)
 }
 
 # 스케줄
