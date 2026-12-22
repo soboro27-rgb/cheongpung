@@ -10,6 +10,7 @@ from ..web import render, flash, make_photo
 from ..i18n import SPEC_FIELDS, tr
 from ..translate import translate, spec_from_photo
 from .. import config
+from ..importer import parse as parse_list_file
 from .buyer import _add_message
 
 router = APIRouter(prefix="/staff")
@@ -233,3 +234,53 @@ async def ai_spec(request: Request, db: Session = Depends(get_db)):
     if res is None:
         return JSONResponse({"ok": False, "error": "AI unavailable"})
     return {"ok": True, "specs": {k: str(v) for k, v in res.items() if v}}
+
+
+# ---------- 판매 리스트 일괄 불러오기 ----------
+@router.get("/import")
+def import_form(request: Request, db: Session = Depends(get_db)):
+    u = require_staff(request, db)
+    return render(request, "staff/import.html", u, result=None)
+
+
+@router.post("/import")
+async def import_run(request: Request, db: Session = Depends(get_db)):
+    u = require_staff(request, db)
+    f = await request.form()
+    result = []
+    for up in f.getlist("files"):
+        if not hasattr(up, "read"):
+            continue
+        raw = await up.read()
+        if not raw:
+            continue
+        try:
+            src = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            src = raw.decode("cp949", errors="replace")
+        label, items = parse_list_file(src)
+        if not items:
+            result.append(dict(name=up.filename, label=None, new=0, upd=0))
+            continue
+        new = upd = 0
+        for it in items:
+            p = db.scalar(select(Product).where(Product.category == it["category"], Product.title_ko == it["title_ko"]))
+            if not p:
+                p = Product(category=it["category"], title_ko=it["title_ko"], title_en=it["title_en"], title_zh=it["title_zh"],
+                            specs=it["specs"], status=it["status"], note_ko="", note_en="", note_zh="", internal_note="")
+                db.add(p)
+                new += 1
+            else:
+                upd += 1
+                if it["status"] == "sold":
+                    p.status = "sold"
+                elif p.status == "sold" and it["qty"] > 0:
+                    p.status = "published"
+                p.specs = it["specs"]
+            p.qty, p.price = it["qty"], it["price"]
+            if it["note"] and not p.note_ko:
+                p.note_ko, p.note_en, p.note_zh = it["note"], "Quantity on request", "数量请咨询"
+            p.search = " ".join([p.title_ko, p.title_en, p.title_zh, *p.specs.values(), p.note_ko]).lower()
+        db.commit()
+        result.append(dict(name=up.filename, label=label, new=new, upd=upd))
+    return render(request, "staff/import.html", u, result=result)

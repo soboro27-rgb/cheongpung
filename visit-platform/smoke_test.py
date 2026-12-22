@@ -61,4 +61,15 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
     pid1 = int(re.findall(r'/p/(\d+)', home)[0])
     im = ok(buyer.get(re.search(r'/img/(\d+)\?t=1', home).group(0)))
     assert im.headers["content-type"] == "image/jpeg" and len(im.content) < 30000
+    # 판매 리스트 일괄 불러오기 (바탕화면 원본이 있을 때만)
+    import os
+    d = r"C:\\Users\\sobor\\Desktop"
+    fs = [os.path.join(d, n) for n in ("서버메모리_서버CPU_통합.html", "서버본체_브랜드별.html", "서버메모리_시세비교.html")]
+    if all(os.path.exists(x) for x in fs):
+        for rnd in (1, 2):
+            r = ok(staff.post("/staff/import", files=[("files", (os.path.basename(x), open(x, "rb"), "text/html")) for x in fs]))
+            assert "새로 125건" in r.text or rnd == 2, r.text[-600:]
+            assert "갱신 125건" in r.text or rnd == 1
+            assert "인식하지 못한 형식" in r.text   # 시세비교는 거부
+        assert "매입" not in buyer.get("/").text
     print("SMOKE OK")
