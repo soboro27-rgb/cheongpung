@@ -7,7 +7,7 @@ from ..database import get_db
 from ..models import User, Product, Wish, Thread, Photo, LANGS, CATEGORIES
 from ..auth import current_user, hash_pw, check_pw
 from ..web import render, flash
-from .. import notify, config
+from .. import config
 
 router = APIRouter()
 VISIBLE = ("published", "negotiating", "agreed")
@@ -81,8 +81,6 @@ def signup(request: Request, email: str = Form(...), password: str = Form(...), 
     db.commit()
     request.session["uid"] = u.id
     flash(request, "signup_done")
-    notify.send(config.NOTIFY_EMAIL, f"[{config.SITE_NAME}] 가입 승인 대기: {u.company}",
-                f"{u.company} ({u.country}) / {u.email}\n승인: {config.SITE_URL}/staff/users")
     resp = RedirectResponse("/", 303)
     resp.set_cookie("lang", u.lang, max_age=3600 * 24 * 365, samesite="lax")
     return resp
@@ -99,6 +97,9 @@ def login(request: Request, email: str = Form(...), password: str = Form(...), d
     if not u or not check_pw(password, u.pw_hash):
         return render(request, "login.html", None, err="bad_login")
     request.session["uid"] = u.id
+    nxt = request.session.pop("next", None)
+    if nxt and nxt.startswith("/") and not nxt.startswith("//") and u.role != "staff":
+        return RedirectResponse(nxt, 303)
     return RedirectResponse("/staff" if u.role == "staff" else "/", 303)
 
 

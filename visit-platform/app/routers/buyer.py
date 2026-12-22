@@ -6,7 +6,7 @@ from ..database import get_db
 from ..models import Product, Wish, Thread, Message, now
 from ..auth import current_user
 from ..web import render, flash, get_lang
-from .. import notify, config
+from .. import config
 from ..translate import translate
 
 router = APIRouter()
@@ -16,6 +16,7 @@ def _need_login(request, db):
     u = current_user(request, db)
     if not u:
         flash(request, "need_login")
+        request.session["next"] = request.url.path
         return None, RedirectResponse("/login", 303)
     return u, None
 
@@ -87,9 +88,6 @@ def new_thread(pid: int, request: Request, kind: str = Form(...), unit_price: in
     if p.status == "published":
         p.status = "negotiating"
     db.commit()
-    label = "제안" if kind == "offer" else "문의"
-    notify.send(config.NOTIFY_EMAIL, f"[{config.SITE_NAME}] 새 {label}: {p.title_ko}",
-                f"{u.company} / {label}" + (f" {unit_price:,}원 × {qty}개" if kind == "offer" else "") + f"\n{config.SITE_URL}/staff/t/{th.id}")
     flash(request, "flash_sent")
     return RedirectResponse(f"/t/{th.id}", 303)
 
@@ -129,7 +127,6 @@ def thread_msg(tid: int, request: Request, message: str = Form(...), db: Session
         th.staff_unread = True
         th.updated_at = now()
         db.commit()
-        notify.send(config.NOTIFY_EMAIL, f"[{config.SITE_NAME}] 고객 답장: {th.product.title_ko}", f"{u.company}\n{config.SITE_URL}/staff/t/{th.id}")
     return RedirectResponse(f"/t/{tid}", 303)
 
 
@@ -147,6 +144,4 @@ def accept_counter(tid: int, request: Request, db: Session = Depends(get_db)):
             th.product.status = "agreed"
         th.updated_at = now()
         db.commit()
-        notify.send(config.NOTIFY_EMAIL, f"[{config.SITE_NAME}] 역제안 수락됨: {th.product.title_ko}",
-                    f"{u.company} / {th.unit_price:,}원 × {th.qty}개\n{config.SITE_URL}/staff/t/{th.id}")
     return RedirectResponse(f"/t/{tid}", 303)

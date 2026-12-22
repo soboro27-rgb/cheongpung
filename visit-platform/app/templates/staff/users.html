@@ -4,6 +4,6 @@
 <table><tr><th>회사</th><th>국가</th><th>이메일</th><th>언어</th><th>상태</th><th></th></tr>
 {% for r in rows %}<tr><td>{{ r.company }}</td><td>{{ r.country }}</td><td>{{ r.email }}</td><td>{{ r.lang }}</td>
 <td><span class="pill {{ 'ok' if r.status=='approved' else ('bad' if r.status=='rejected' else 'wait') }}">{{ {'pending':'대기','approved':'승인','rejected':'거절'}[r.status] }}</span></td>
-<td><form method="post" style="display:inline" action="/staff/users/{{ r.id }}/approve"><button class="btn sm teal">승인</button></form>
+<td>{% if r.id in notices %}<textarea id="n{{ r.id }}" readonly style="display:none">{{ notices[r.id] }}</textarea><button type="button" class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById('n{{ r.id }}').value);this.textContent='복사됨'">안내 복사</button> {% endif %}<form method="post" style="display:inline" action="/staff/users/{{ r.id }}/approve"><button class="btn sm teal">승인</button></form>
 <form method="post" style="display:inline" action="/staff/users/{{ r.id }}/reject"><button class="btn sm bad">거절</button></form></td></tr>{% endfor %}</table>
 {% endblock %}

@@ -82,6 +82,8 @@ _T = {
  "flash_wish_on": ("찜 목록에 담았습니다.", "Saved.", "已收藏。"),
  "flash_wish_off": ("찜을 해제했습니다.", "Removed from saved.", "已取消收藏。"),
  "flash_sent": ("전달되었습니다.", "Sent.", "已发送。"),
+ "msg_approved": ("회원 승인이 완료되었습니다. 아래 링크에서 로그인해 주세요.", "Your account has been approved. Please log in here:", "您的账号已审核通过,请点击下方链接登录:"),
+ "msg_update": ("진행 상황이 업데이트되었습니다. 아래 링크에서 확인해 주세요.", "There is an update. Please check here:", "有新进展,请点击下方链接查看:"),
  "footer": ("가격은 원화 기준이며 VAT 별도입니다.", "Prices are in KRW, excl. VAT.", "价格为韩元,不含增值税。"),
 }
 

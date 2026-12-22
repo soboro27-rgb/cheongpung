@@ -50,7 +50,14 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
     # 고객이 직원 화면 접근 불가
     assert buyer.get("/staff").status_code == 303
     assert buyer.get("/staff/products").status_code == 303
-    ok(staff.get(f"/staff/t/{tid}"))
+    st = ok(staff.get(f"/staff/t/{tid}")).text
+    assert "고객에게 보낼 메시지" in st and f"/t/{tid}" in st and "Accepted" in st and "230,000" in st
+    assert "Approved" in ok(staff.get("/staff/users")).text or "안내 복사" in ok(staff.get("/staff/users")).text
+    # 링크 열면 로그인 후 그 화면으로
+    with TestClient(app, follow_redirects=False) as anon:
+        assert anon.get(f"/t/{tid}").headers["location"] == "/login"
+        r = anon.post("/login", data={"email": "mike@corp.test", "password": "longenough1"})
+        assert r.headers["location"] == f"/t/{tid}", r.headers
     pid1 = int(re.findall(r'/p/(\d+)', home)[0])
     im = ok(buyer.get(re.search(r'/img/(\d+)\?t=1', home).group(0)))
     assert im.headers["content-type"] == "image/jpeg" and len(im.content) < 30000

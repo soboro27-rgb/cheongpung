@@ -20,8 +20,8 @@ services:
       - key: COOKIE_SECURE
         value: "1"
       - key: SITE_URL
-        sync: false          # 예: https://korea-server-stock.onrender.com
-      - key: ANTHROPIC_API_KEY
-        sync: false          # 없어도 동작 (번역·AI 스펙 초안만 꺼짐)
+        sync: false          # https://stock.coretail.co.kr
+      - key: GEMINI_API_KEY
+        sync: false          # 제미나이 키. 없어도 동작 (자동 번역·AI 스펙 초안만 꺼짐)
       - key: PYTHONUNBUFFERED
         value: "1"

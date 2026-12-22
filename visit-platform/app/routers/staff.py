@@ -9,7 +9,7 @@ from ..auth import require_staff
 from ..web import render, flash, make_photo
 from ..i18n import SPEC_FIELDS, tr
 from ..translate import translate, spec_from_photo
-from .. import notify, config
+from .. import config
 from .buyer import _add_message
 
 router = APIRouter(prefix="/staff")
@@ -28,6 +28,22 @@ def inbox(request: Request, tab: str = "all", db: Session = Depends(get_db)):
     return render(request, "staff/inbox.html", u, threads=threads, tab=tab, pending_users=pending_users)
 
 
+def notice_for_thread(th) -> str:
+    """고객에게 메신저로 보낼 안내문 (고객 언어 + 링크). 직원이 복사해서 붙여 넣는다."""
+    lang = th.buyer.lang
+    lines = [f"[{config.SITE_NAME}] {th.product.title(lang)}", tr("msg_update", lang)]
+    st = tr("st_" + th.status, lang)
+    if th.kind == "offer":
+        st += f" · ₩{(th.counter_price or th.unit_price):,}" if th.status in ("countered", "accepted") else ""
+    lines.append(st)
+    last = next((m for m in reversed(th.messages) if m.sender == "staff"), None)
+    if last:
+        txt, _ = last.text_for(lang)
+        lines.append(txt)
+    lines.append(f"{config.SITE_URL}/t/{th.id}")
+    return "\n".join(lines)
+
+
 @router.get("/t/{tid}")
 def thread(tid: int, request: Request, db: Session = Depends(get_db)):
     u = require_staff(request, db)
@@ -38,7 +54,7 @@ def thread(tid: int, request: Request, db: Session = Depends(get_db)):
         th.staff_unread = False
         db.commit()
     others = db.scalars(select(Thread).where(Thread.product_id == th.product_id, Thread.id != tid, Thread.kind == "offer").order_by(Thread.id.desc())).all()
-    return render(request, "staff/thread.html", u, th=th, others=others)
+    return render(request, "staff/thread.html", u, th=th, others=others, notice=notice_for_thread(th))
 
 
 @router.post("/t/{tid}/reply")
@@ -52,15 +68,7 @@ def reply(tid: int, request: Request, message: str = Form(...), db: Session = De
         th.buyer_unread = True
         th.updated_at = now()
         db.commit()
-        _mail_buyer(th, message)
     return RedirectResponse(f"/staff/t/{tid}", 303)
-
-
-def _mail_buyer(th, ko_text):
-    lang = th.buyer.lang
-    msg = th.messages[-1].texts.get(lang) if th.messages and th.messages[-1].texts else None
-    body = (msg or ko_text) + f"\n\n{config.SITE_URL}/t/{th.id}"
-    notify.send(th.buyer.email, f"[{config.SITE_NAME}] {th.product.title(lang)}", body)
 
 
 @router.post("/t/{tid}/decide")
@@ -91,10 +99,6 @@ def decide(tid: int, request: Request, action: str = Form(...), counter_price: i
     th.buyer_unread = True
     th.updated_at = now()
     db.commit()
-    lang = th.buyer.lang
-    label = {"accept": tr("st_accepted", lang), "counter": f"{tr('st_countered', lang)}: ₩{counter_price:,}" if counter_price else "", "reject": tr("st_rejected", lang)}[action]
-    extra = th.messages[-1].texts.get(lang, "") if message.strip() and th.messages and th.messages[-1].texts else ""
-    notify.send(th.buyer.email, f"[{config.SITE_NAME}] {th.product.title(lang)} — {label}", f"{label}\n{extra}\n\n{config.SITE_URL}/t/{th.id}")
     return RedirectResponse(f"/staff/t/{tid}", 303)
 
 
@@ -103,7 +107,8 @@ def decide(tid: int, request: Request, action: str = Form(...), counter_price: i
 def users(request: Request, db: Session = Depends(get_db)):
     u = require_staff(request, db)
     rows = db.scalars(select(User).where(User.role == "buyer").order_by(User.status.desc(), User.id.desc())).all()
-    return render(request, "staff/users.html", u, rows=rows)
+    notices = {r.id: f"[{config.SITE_NAME}] {tr('msg_approved', r.lang)}\n{config.SITE_URL}/login" for r in rows if r.status == "approved"}
+    return render(request, "staff/users.html", u, rows=rows, notices=notices)
 
 
 @router.post("/users/{uid}/{action}")
@@ -113,8 +118,6 @@ def user_action(uid: int, action: str, request: Request, db: Session = Depends(g
     if t and t.role == "buyer" and action in ("approve", "reject"):
         t.status = "approved" if action == "approve" else "rejected"
         db.commit()
-        if action == "approve":
-            notify.send(t.email, f"[{config.SITE_NAME}] " + tr("st_accepted", t.lang), f"{config.SITE_URL}/")
     return RedirectResponse("/staff/users", 303)
 
 

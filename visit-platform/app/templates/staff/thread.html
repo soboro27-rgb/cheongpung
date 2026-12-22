@@ -22,5 +22,8 @@
   </div></form></div>
 {% endif %}
 <form method="post" action="/staff/t/{{ th.id }}/reply"><label>답장 (한국어 → 고객 언어로 자동 번역)</label><textarea name="message" required></textarea><p><button class="btn pri">답장 보내기</button></p></form>
+<div class="card" style="margin:14px 0"><b>고객에게 보낼 메시지</b> <small style="color:var(--tx2)">({{ th.buyer.lang }} · 카톡/WhatsApp/WeChat에 붙여넣기)</small>
+<textarea id="notice" readonly rows="5" style="margin-top:6px">{{ notice }}</textarea>
+<p><button type="button" class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById('notice').value);this.textContent='복사됨'">복사</button></p></div>
 {% if others %}<h2>같은 상품의 다른 제안</h2><table>{% for o in others %}<tr><td>{{ o.buyer.company }}</td><td class="n">₩{{ o.unit_price|won }} × {{ o.qty|won }}</td><td>{{ o.status }}</td><td><a href="/staff/t/{{ o.id }}">보기</a></td></tr>{% endfor %}</table>{% endif %}
 {% endblock %}
