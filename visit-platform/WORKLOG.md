@@ -55,3 +55,7 @@
 - **번역 = 제미나이**: Claude → Gemini API(`GEMINI_API_KEY`, 기본 모델 `gemini-flash-latest`). 사진 스펙 초안도 Gemini. 메시지·상품 설명이 구글로 전송됨(고객명·매입가는 전송 안 함, 내부 메모 제외).
 - **주소**: stock.coretail.co.kr 예정 (DNS 조회상 비어 있음). 도메인 연결은 Render 서비스 생성 후 DNS에 CNAME 추가 필요.
 - **미검증**: 제미나이 실제 호출(키 필요).
+
+## 2026-12-22 — Render 배포 준비
+- **DB 결정(데이브형)**: 새 DB 대신 기존 Render DB 재사용 → mgit-db(Basic-256mb, 유료, 사용률 약 10%) 안에 `kss` 스키마를 만들어 테이블 분리(DB_SCHEMA). 다른 서비스 테이블은 건드리지 않음.
+- 리스크: mgit-db 장애·용량(1GB, 사진도 DB 저장) 영향을 같이 받음. 커지면 전용 DB로 이전.

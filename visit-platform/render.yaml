@@ -9,8 +9,12 @@ services:
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /healthz
     envVars:
-      - key: DATABASE_URL
-        sync: false          # Postgres 연결 문자열 (Render DB 의 Internal Database URL)
+      - key: DATABASE_URL    # 기존 mgit-db 재사용 (우리 테이블은 kss 스키마 안에만 생성)
+        fromDatabase:
+          name: mgit-db
+          property: connectionString
+      - key: DB_SCHEMA
+        value: kss
       - key: SECRET_KEY
         generateValue: true
       - key: STAFF_EMAIL

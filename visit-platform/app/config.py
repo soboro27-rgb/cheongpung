@@ -8,6 +8,8 @@ if DATABASE_URL.startswith("postgres://"):
 elif DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 
+# Postgres 를 다른 서비스와 같이 쓸 때 우리 테이블만 이 스키마 안에 만든다 (SQLite 에서는 무시)
+DB_SCHEMA = os.getenv("DB_SCHEMA", "kss")
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-only-change-me")
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")

@@ -4,7 +4,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from sqlalchemy import select
 from . import config
-from .database import Base, engine, SessionLocal
+from sqlalchemy import text
+from .database import Base, engine, SessionLocal, IS_SQLITE
 from .models import User
 from .auth import hash_pw
 from .routers import public, buyer, staff
@@ -21,6 +22,9 @@ app.include_router(staff.router)
 
 @app.on_event("startup")
 def startup():
+    if not IS_SQLITE:
+        with engine.begin() as c:
+            c.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{config.DB_SCHEMA}"'))
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         if config.STAFF_EMAIL and config.STAFF_PASSWORD:
