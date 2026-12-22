@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/staff/products">← 상품 관리</a></p>
+<h1>{{ '상품 수정' if p else '입고 등록' }}</h1>
+<form method="post" action="/staff/products/save" enctype="multipart/form-data" class="card" style="max-width:640px">
+  {% if p %}<input type="hidden" name="id" value="{{ p.id }}">{% endif %}
+  <label>제품군</label>
+  <select name="category" id="cat" {{ 'disabled' if p }} onchange="location='/staff/products/new?cat='+this.value">
+    {% for c in ['server','memory','cpu','gpu'] %}<option value="{{ c }}" {{ 'selected' if cat==c }}>{{ tr('cat_'+c,'ko') }}</option>{% endfor %}</select>
+  {% if p %}<input type="hidden" name="category" value="{{ cat }}">{% endif %}
+  <label>사진 (여러 장 가능 · 휴대폰이면 바로 촬영)</label>
+  <input type="file" name="photos" id="photos" accept="image/*" multiple capture="environment">
+  <p><button type="button" class="btn sm" onclick="aiSpec()">사진에서 스펙 초안 채우기 (AI)</button> <span id="aiMsg" class="pill ai" style="display:none"></span></p>
+  {% if p and p.photos %}<div style="display:flex;gap:8px;flex-wrap:wrap">{% for ph in p.photos %}<label style="margin:0"><img class="thumb" style="width:70px;height:70px" src="/img/{{ ph.id }}"><br><input type="checkbox" name="del_photo" value="{{ ph.id }}" style="width:auto"> 삭제</label>{% endfor %}</div>{% endif %}
+  {% for k, ko, en, zh in SPEC_FIELDS[cat] %}
+  <label>{{ ko }}</label><input name="spec_{{ k }}" id="spec_{{ k }}" value="{{ p.specs.get(k,'') if p else '' }}">
+  {% endfor %}
+  <label>제목 (비우면 위 항목으로 자동 생성)</label><input name="title_ko" value="{{ p.title_ko if p else '' }}">
+  <div class="row"><div><label>수량</label><input name="qty" type="number" min="0" value="{{ p.qty if p else 1 }}"></div>
+  <div><label>판매가 (원, VAT 별도 · 비우면 「가격문의」)</label><input name="price" inputmode="numeric" value="{{ p.price if p and p.price is not none else '' }}"></div></div>
+  <label>고객에게 보이는 비고 (한국어로 쓰면 영어·중국어 자동 번역)</label><textarea name="note_ko">{{ p.note_ko if p else '' }}</textarea>
+  <label>상태</label>
+  <select name="status">{% for s,l in [('draft','작성중 (비공개)'),('published','게시중'),('negotiating','협의중'),('agreed','거래합의'),('sold','판매완료'),('hidden','숨김')] %}<option value="{{ s }}" {{ 'selected' if (p and p.status==s) or (not p and s=='published') }}>{{ l }}</option>{% endfor %}</select>
+  <label>내부 메모 (직원 전용 · 고객에게 절대 안 보임)</label>
+  <div class="internal"><textarea name="internal_note">{{ p.internal_note if p else '' }}</textarea></div>
+  <p><button class="btn pri">저장</button></p>
+</form>
+<script>
+async function aiSpec(){
+  const f=document.getElementById('photos').files[0], m=document.getElementById('aiMsg');
+  m.style.display='inline-block';
+  if(!f){m.textContent='먼저 사진을 고르세요';return}
+  m.textContent='읽는 중…';
+  const fd=new FormData();fd.append('category',document.getElementById('cat').value||'{{ cat }}');fd.append('photo',f);
+  try{const r=await fetch('/staff/ai-spec',{method:'POST',body:fd});const j=await r.json();
+    if(!j.ok){m.textContent='AI를 쓸 수 없습니다 (직접 입력)';return}
+    for(const [k,v] of Object.entries(j.specs)){const e=document.getElementById('spec_'+k);if(e){e.value=v;e.style.borderColor='#1D4ED8'}}
+    m.textContent='초안 채움 — 파란 칸을 확인하세요'}catch(e){m.textContent='실패 (직접 입력)'}
+}
+</script>
+{% endblock %}

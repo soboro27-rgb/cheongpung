@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/me">{{ t('back') }}</a></p>
+<h1><a href="/p/{{ th.product.id }}">{{ th.product.title(lang) }}</a></h1>
+<p><span class="pill ai">{{ t('kind_'+th.kind) }}</span>
+  {% if th.unit_price %}₩{{ th.unit_price|won }} × {{ th.qty|won }} = ₩{{ (th.unit_price*th.qty)|won }}{% endif %}
+  <span class="pill {{ 'ok' if th.status in ('accepted','answered') else ('bad' if th.status=='rejected' else 'wait') }}">{{ t('st_'+th.status) }}</span></p>
+{% if th.status == 'countered' %}
+<div class="card" style="margin:10px 0"><b>{{ t('counter_price') }}: ₩{{ th.counter_price|won }}</b> ({{ t('vat_excl') }})
+  <form method="post" action="/t/{{ th.id }}/accept" style="margin-top:8px"><button class="btn teal">{{ t('accept_counter') }}</button></form></div>
+{% endif %}
+{% for m in th.messages %}{% set txt, auto = m.text_for(lang) %}
+<div class="msg {{ m.sender }}"><small>{{ t('you') if m.sender=='buyer' else t('seller') }} · {{ m.created_at.strftime('%Y-%m-%d %H:%M') }}{% if auto %} · {{ t('auto_translated') }}{% endif %}</small>{{ txt }}
+{% if auto %}<details><summary style="font-size:11px;color:var(--tx2)">{{ t('show_original') }}</summary>{{ m.orig }}</details>{% endif %}</div>
+{% endfor %}
+{% if user.status == 'approved' %}
+<form method="post" action="/t/{{ th.id }}/msg" style="margin-top:12px"><textarea name="message" required></textarea><p><button class="btn pri">{{ t('reply') }}</button></p></form>
+{% endif %}
+{% endblock %}

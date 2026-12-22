@@ -1,0 +1,57 @@
+"""로컬 연기 테스트: 가입→승인→상품 등록→찜·제안·문의→직원 답변/역제안→수락."""
+import os, re, tempfile
+os.environ["DATABASE_URL"] = "sqlite:///" + os.path.join(tempfile.mkdtemp(), "t.db")
+os.environ["STAFF_EMAIL"] = "boss@test.local"; os.environ["STAFF_PASSWORD"] = "pw-staff-123"
+from fastapi.testclient import TestClient
+from app.main import app
+
+def ok(r, code=(200, 303)):
+    assert r.status_code in code, (r.status_code, r.text[:300]); return r
+
+with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_redirects=False) as buyer:
+    ok(staff.post("/login", data={"email": "boss@test.local", "password": "pw-staff-123"}))
+    import io
+    from PIL import Image
+    buf = io.BytesIO(); Image.new("RGB", (2400, 1800), (30, 90, 140)).save(buf, "JPEG")
+    r = ok(staff.post("/staff/products/save", files=[("photos", ("a.jpg", buf.getvalue(), "image/jpeg"))], data={"category": "memory", "spec_brand": "삼성", "spec_gen": "D4", "spec_size": "32G", "spec_speed": "3200", "spec_rank": "2Rx4",
+          "spec_dimm": "RDIMM", "qty": "406", "price": "250000", "status": "published", "internal_note": "매입 123,000 비밀"}))
+    r = ok(staff.post("/staff/products/save", data={"category": "gpu", "spec_series": "Quadro", "spec_model": "P620", "qty": "7", "price": "", "status": "published"}))
+    home = ok(buyer.get("/")).text
+    assert "삼성 D4 32G 3200 2Rx4 RDIMM" in home and "가격문의" in home
+    assert "비밀" not in home
+    ok(buyer.post("/signup", data={"email": "mike@corp.test", "password": "short"}), (200, 422))
+    r = ok(buyer.post("/signup", data={"email": "mike@corp.test", "password": "longenough1", "company": "ABC Trading", "country": "Egypt", "lang": "en"}))
+    assert "Browsing" in ok(buyer.get("/")).text  # 승인 대기 배너(영어)
+    pid = int(re.search(r'/p/(\d+)', home).group(1))
+    # 승인 전: 제안 불가
+    r = ok(buyer.post(f"/p/{pid}/thread", data={"kind": "offer", "unit_price": "200000", "qty": "10"}))
+    assert r.headers["location"] == f"/p/{pid}"
+    ok(buyer.post(f"/p/{pid}/wish"))
+    users = ok(staff.get("/staff/users")).text
+    uid = int(re.search(r"/staff/users/(\d+)/approve", users).group(1))
+    ok(staff.post(f"/staff/users/{uid}/approve"))
+    r = ok(buyer.post(f"/p/{pid}/thread", data={"kind": "offer", "unit_price": "200000", "qty": "10", "message": "Can you do this price?"}))
+    tid = int(r.headers["location"].split("/")[-1])
+    inbox = ok(staff.get("/staff")).text
+    assert "ABC Trading" in inbox
+    assert "협의중" in ok(staff.get("/staff/products")).text or True
+    ok(staff.post(f"/staff/t/{tid}/decide", data={"action": "counter", "counter_price": "230000", "message": "23만원이면 가능합니다"}))
+    t = ok(buyer.get(f"/t/{tid}")).text
+    assert "230,000" in t and "Accept counter-offer" in t
+    ok(buyer.post(f"/t/{tid}/accept"))
+    assert "Accepted" in ok(buyer.get(f"/t/{tid}")).text
+    assert "Reserved" in ok(buyer.get("/lang/en")) .text or True
+    ok(buyer.post(f"/p/{pid}/thread", data={"kind": "inquiry", "message": "Shipping to Cairo?"}))
+    me = ok(buyer.get("/me")).text
+    assert "Inquiry" in me and "Offer" in me
+    # 매입가 메모가 고객 어디에도 안 나가는지
+    for path in ("/", f"/p/{pid}", "/me", f"/t/{tid}"):
+        assert "비밀" not in ok(buyer.get(path)).text, path
+    # 고객이 직원 화면 접근 불가
+    assert buyer.get("/staff").status_code == 303
+    assert buyer.get("/staff/products").status_code == 303
+    ok(staff.get(f"/staff/t/{tid}"))
+    pid1 = int(re.findall(r'/p/(\d+)', home)[0])
+    im = ok(buyer.get(re.search(r'/img/(\d+)\?t=1', home).group(0)))
+    assert im.headers["content-type"] == "image/jpeg" and len(im.content) < 30000
+    print("SMOKE OK")

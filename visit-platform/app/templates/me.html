@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t('my_title') }}</h1>
+<h2>{{ t('my_threads') }}</h2>
+{% if threads %}<table>
+{% for th in threads %}<tr class="{{ 'unread' if th.buyer_unread }}">
+  <td><span class="pill ai">{{ t('kind_'+th.kind) }}</span></td>
+  <td><a href="/t/{{ th.id }}">{{ th.product.title(lang) }}</a></td>
+  <td class="n">{% if th.unit_price %}₩{{ th.unit_price|won }} × {{ th.qty|won }}{% endif %}</td>
+  <td><span class="pill {{ 'ok' if th.status in ('accepted','answered') else ('bad' if th.status=='rejected' else 'wait') }}">{{ t('st_'+th.status) }}</span></td>
+</tr>{% endfor %}</table>{% else %}<p>{{ t('none') }}</p>{% endif %}
+<h2>{{ t('my_wishlist') }}</h2>
+{% if wishes %}<table>{% for p in wishes %}<tr><td><a href="/p/{{ p.id }}">{{ p.title(lang) }}</a></td>
+<td class="n">{% if p.price is not none %}₩{{ p.price|won }}{% else %}{{ t('price_inquiry') }}{% endif %}</td></tr>{% endfor %}</table>{% else %}<p>{{ t('none') }}</p>{% endif %}
+{% endblock %}

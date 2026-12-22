@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ site_name }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="logo" href="/">{{ site_name }}<small>{{ t('tagline') }}</small></a>
+  <nav>
+    <a href="/">{{ t('nav_products') }}</a>
+    {% if user %}<a href="/me">{{ t('nav_my') }}</a>{% endif %}
+    {% if user and user.role == 'staff' %}<a href="/staff">{{ t('nav_staff') }}</a>{% endif %}
+  </nav>
+  <span class="sp"></span>
+  <span class="langs">
+    <a href="/lang/ko" class="{{ 'on' if lang=='ko' }}">한국어</a><a href="/lang/en" class="{{ 'on' if lang=='en' }}">EN</a><a href="/lang/zh" class="{{ 'on' if lang=='zh' }}">中文</a>
+  </span>
+  {% if user %}<span>{{ user.company }}</span><a href="/logout">{{ t('nav_logout') }}</a>
+  {% else %}<a href="/login">{{ t('nav_login') }}</a><a href="/signup">{{ t('nav_signup') }}</a>{% endif %}
+</div></header>
+<main>
+{% if user and user.role == 'buyer' and user.status == 'pending' %}<div class="banner wait">{{ t('pending_banner') }}</div>{% endif %}
+{% if user and user.status == 'rejected' %}<div class="banner bad">{{ t('rejected_banner') }}</div>{% endif %}
+{% if flash %}<div class="banner ok">{{ t(flash) }}</div>{% endif %}
+{% block body %}{% endblock %}
+<p style="color:var(--tx2);margin-top:30px;font-size:12px">{{ t('footer') }}</p>
+</main>
+</body></html>

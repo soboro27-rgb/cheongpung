@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card" style="max-width:440px;margin:auto">
+<h1>{{ t('signup_title') }}</h1>
+{% if err %}<div class="err">{{ t(err) }}</div>{% endif %}
+<form method="post">
+  <label>{{ t('email') }}</label><input name="email" type="email" required value="{{ form.get('email','') }}">
+  <label>{{ t('password') }}</label><input name="password" type="password" minlength="8" required>
+  <label>{{ t('company') }}</label><input name="company" required value="{{ form.get('company','') }}">
+  <label>{{ t('country') }}</label><input name="country" value="{{ form.get('country','') }}">
+  <label>{{ t('language') }}</label>
+  <select name="lang"><option value="ko" {{ 'selected' if lang=='ko' }}>한국어</option><option value="en" {{ 'selected' if lang=='en' }}>English</option><option value="zh" {{ 'selected' if lang=='zh' }}>中文</option></select>
+  <p><button class="btn pri" style="width:100%">{{ t('signup_btn') }}</button></p>
+</form>
+<p style="color:var(--tx2);font-size:12px">{{ t('signup_note') }}</p>
+</div>
+{% endblock %}

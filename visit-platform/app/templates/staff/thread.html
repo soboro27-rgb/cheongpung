@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/staff">← 목록</a></p>
+<h1>{{ th.product.title_ko }} <a class="btn sm" href="/staff/products/{{ th.product.id }}">상품</a></h1>
+<p>{{ th.buyer.company }} ({{ th.buyer.country }}, {{ th.buyer.lang }}) · {{ th.buyer.email }}<br>
+  <span class="pill ai">{{ '제안' if th.kind=='offer' else '문의' }}</span>
+  {% if th.unit_price %}<b>₩{{ th.unit_price|won }} × {{ th.qty|won }} = ₩{{ (th.unit_price*th.qty)|won }}</b>
+  {% if th.product.price %}(판매가 ₩{{ th.product.price|won }}, 재고 {{ th.product.qty|won }}){% endif %}{% endif %}
+  {% if th.counter_price %} · 역제안 ₩{{ th.counter_price|won }}{% endif %}</p>
+{% for m in th.messages %}{% set txt, auto = m.text_for('ko') %}
+<div class="msg {{ m.sender }}"><small>{{ '고객' if m.sender=='buyer' else '직원' }} · {{ m.created_at.strftime('%m-%d %H:%M') }}{% if auto %} · 자동번역{% endif %}</small>{{ txt }}
+{% if auto %}<details><summary style="font-size:11px;color:var(--tx2)">원문 ({{ m.lang }})</summary>{{ m.orig }}</details>{% endif %}
+{% if m.sender=='buyer' and m.lang!='ko' and not auto %}<small>(번역 안 됨: 번역 키 없음 또는 실패)</small>{% endif %}</div>
+{% endfor %}
+{% if th.kind == 'offer' %}
+<div class="card" style="margin:12px 0"><form method="post" action="/staff/t/{{ th.id }}/decide">
+  <label>고객에게 보낼 말 (한국어로 쓰면 자동 번역, 선택)</label><textarea name="message"></textarea>
+  <div class="row" style="margin-top:8px">
+    <button class="btn teal" name="action" value="accept" style="flex:0 0 auto">수락</button>
+    <input type="number" name="counter_price" placeholder="역제안 단가(원)" style="flex:1"><button class="btn" name="action" value="counter" style="flex:0 0 auto">역제안</button>
+    <button class="btn bad" name="action" value="reject" style="flex:0 0 auto">거절</button>
+  </div></form></div>
+{% endif %}
+<form method="post" action="/staff/t/{{ th.id }}/reply"><label>답장 (한국어 → 고객 언어로 자동 번역)</label><textarea name="message" required></textarea><p><button class="btn pri">답장 보내기</button></p></form>
+{% if others %}<h2>같은 상품의 다른 제안</h2><table>{% for o in others %}<tr><td>{{ o.buyer.company }}</td><td class="n">₩{{ o.unit_price|won }} × {{ o.qty|won }}</td><td>{{ o.status }}</td><td><a href="/staff/t/{{ o.id }}">보기</a></td></tr>{% endfor %}</table>{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title(lang) }} — {{ site_name }}{% endblock %}
+{% block body %}
+<p><a href="javascript:history.back()">{{ t('back') }}</a></p>
+<div class="grid2">
+  <div class="gallery">
+    {% for ph in p.photos %}<img src="/img/{{ ph.id }}" alt="">{% else %}<div class="ph">{{ t('photo') }}</div>{% endfor %}
+  </div>
+  <div>
+    <h1>{{ p.title(lang) }}</h1>
+    {% if p.status=='agreed' %}<span class="pill gray">{{ t('badge_agreed') }}</span>{% elif p.status=='negotiating' %}<span class="pill wait">{{ t('badge_negotiating') }}</span>{% endif %}
+    <div class="price">{% if p.price is not none %}₩{{ p.price|won }}{% else %}{{ t('price_inquiry') }}{% endif %}
+      <span style="font-size:12px;font-weight:400;color:var(--tx2)">{{ t('vat_excl') }} · {{ t('col_stock') }} {{ p.qty|won }}{{ t('pcs') }}</span></div>
+    <div class="actions">
+      <form method="post" action="/p/{{ p.id }}/wish"><button class="btn">{{ t('btn_wished') if wished else t('btn_wish') }}</button></form>
+      {% if p.price is not none %}<button class="btn pri" onclick="document.getElementById('dOffer').showModal()">{{ t('btn_offer') }}</button>{% endif %}
+      <button class="btn" onclick="document.getElementById('dInq').showModal()">{{ t('btn_inquiry') }}</button>
+    </div>
+    <h2>{{ t('spec') }}</h2>
+    <table class="spec">
+      {% for k, v in p.specs.items() %}<tr><td>{{ spec_label(p.category, k, lang) }}</td><td>{{ v }}</td></tr>{% endfor %}
+    </table>
+    {% if p.note(lang) %}<h2>{{ t('remarks') }}</h2><p style="white-space:pre-wrap">{{ p.note(lang) }}</p>{% endif %}
+    {% if threads %}<h2>{{ t('my_offers_here') }}</h2>
+      {% for th in threads %}<p><a href="/t/{{ th.id }}">{{ t('kind_'+th.kind) }}{% if th.unit_price %} ₩{{ th.unit_price|won }} × {{ th.qty|won }}{% endif %}</a>
+        <span class="pill {{ 'ok' if th.status=='accepted' else ('bad' if th.status=='rejected' else 'wait') }}">{{ t('st_'+th.status) }}</span></p>{% endfor %}{% endif %}
+  </div>
+</div>
+
+<dialog id="dOffer"><form method="post" action="/p/{{ p.id }}/thread">
+  <h2 style="margin-top:0">{{ t('offer_title') }}</h2><input type="hidden" name="kind" value="offer">
+  <label>{{ t('unit_price') }}</label><input name="unit_price" type="number" min="1" required id="up" value="{{ p.price or '' }}" oninput="tot()">
+  <label>{{ t('quantity') }}</label><input name="qty" type="number" min="1" max="{{ p.qty if p.qty>0 else 1000000 }}" required id="q" value="1" oninput="tot()">
+  <p>{{ t('total') }}: ₩<b id="tt">0</b></p>
+  <label>{{ t('message_opt') }}</label><textarea name="message"></textarea>
+  <p><button class="btn pri">{{ t('send') }}</button> <button type="button" class="btn" onclick="this.closest('dialog').close()">✕</button></p>
+</form></dialog>
+<dialog id="dInq"><form method="post" action="/p/{{ p.id }}/thread">
+  <h2 style="margin-top:0">{{ t('inquiry_title') }}</h2><input type="hidden" name="kind" value="inquiry">
+  <label>{{ t('message') }}</label><textarea name="message" required></textarea>
+  <p><button class="btn pri">{{ t('send') }}</button> <button type="button" class="btn" onclick="this.closest('dialog').close()">✕</button></p>
+</form></dialog>
+<script>function tot(){var u=+document.getElementById('up').value||0,q=+document.getElementById('q').value||0;document.getElementById('tt').textContent=(u*q).toLocaleString()}tot()</script>
+{% endblock %}

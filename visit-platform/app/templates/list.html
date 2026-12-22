@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<form method="get" class="row" style="margin-bottom:6px">
+  <input type="hidden" name="cat" value="{{ cat }}">
+  <textarea name="q" rows="1" style="min-height:0;flex:4" placeholder="{{ t('search_ph') }}">{{ q }}</textarea>
+  <button class="btn pri" style="flex:0 0 auto">{{ t('search') }}</button>
+</form>
+<div class="chips">
+  <a class="chip {{ 'on' if not cat }}" href="/?q={{ q|urlencode }}">{{ t('all') }}</a>
+  {% for c in ['server','memory','cpu','gpu'] %}<a class="chip {{ 'on' if cat==c }}" href="/?cat={{ c }}&q={{ q|urlencode }}">{{ t('cat_'+c) }}</a>{% endfor %}
+  <span style="color:var(--tx2);align-self:center">{{ total }}</span>
+</div>
+{% if items %}
+<table>
+<tr><th style="width:56px"></th><th>{{ t('col_item') }}</th><th class="n">{{ t('col_stock') }}</th><th class="n">{{ t('col_price') }}</th><th></th></tr>
+{% for p in items %}
+<tr>
+  <td>{% if p.photos %}<img class="thumb" src="/img/{{ p.photos[0].id }}?t=1" alt="">{% else %}<div class="thumb"></div>{% endif %}</td>
+  <td><a href="/p/{{ p.id }}">{{ p.title(lang) }}</a>
+    {% if p.status=='agreed' %}<span class="pill gray">{{ t('badge_agreed') }}</span>{% elif p.status=='negotiating' %}<span class="pill wait">{{ t('badge_negotiating') }}</span>{% endif %}
+    {% if p.id in offered %}<span class="pill ai">{{ t('badge_offered') }}</span>{% endif %}</td>
+  <td class="n">{{ p.qty|won }}</td>
+  <td class="n">{% if p.price is not none %}{{ p.price|won }}{% else %}<span style="color:var(--tx2)">{{ t('price_inquiry') }}</span>{% endif %}</td>
+  <td><a class="btn sm" href="/p/{{ p.id }}">{{ t('btn_offer') if p.price is not none else t('btn_inquiry') }}</a></td>
+</tr>
+{% endfor %}
+</table>
+{% if pages > 1 %}<div class="pager">{% for i in range(1, pages+1) %}<a class="chip {{ 'on' if i==page }}" href="/?cat={{ cat }}&q={{ q|urlencode }}&page={{ i }}">{{ i }}</a>{% endfor %}</div>{% endif %}
+{% else %}<p>{{ t('no_items') }}</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Korea Server Stock — 상품 게시·제안 플랫폼 초안 v0.2</title>
+<meta name="claude:search" content="한국의 IT 장비 판매자가 입고 제품을 촬영해 스펙과 가격을 올리면, 외국인 바이어가 자기 언어(한국어·영어·중국어)로 찜, 가격 제안, 문의를 남기는 플랫폼의 초안 도식입니다. 업무 흐름, 시스템 구조, 상품 상태, 화면 목록, 열린 질문으로 구성됩니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bd:rgba(127,127,127,.35)}
+body{margin:0;font:15px/1.65 system-ui,"Malgun Gothic",sans-serif;padding:28px 20px 80px}
+main{max-width:1180px;margin:0 auto}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:44px 0 6px}
+.sub{opacity:.7;margin:0 0 18px}
+figure{margin:12px 0 0;border:1px solid var(--bd);border-radius:12px;padding:14px;overflow-x:auto}
+svg{display:block;width:100%;min-width:760px;height:auto}
+figcaption{font-size:13px;opacity:.75;margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px}
+.card{border:1px solid var(--bd);border-radius:12px;padding:12px 16px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:2px 0}
+.q{border-left:4px solid #2563eb;padding:6px 14px;margin:10px 0;background:rgba(127,127,127,.07);border-radius:0 8px 8px 0}
+.q b{display:block}
+.q span{opacity:.8;font-size:14px}
+.q.ok{border-left-color:#16a34a}
+.wf figure{margin:0}
+.wf svg{min-width:0;max-width:460px;margin:0 auto}
+.pill{display:inline-block;font-size:12px;padding:0 8px;border-radius:9px;background:#2563eb;color:#fff;margin-left:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Korea Server Stock <span class="pill">초안 v0.2</span></h1>
+<p class="sub">입고 제품을 촬영 → 스펙 정리 → 가격 산정해 올리면, 바이어가 상품 하단에서 자기 언어로 찜 · 가격 제안 · 문의를 남기고 직원이 답한다. 결제·수출 서류는 범위 밖(회사 간 거래, 입금 후 처리 — 기존 방식 그대로).</p>
+
+<h2>1. 업무 흐름 — 올리는 쪽과 보는 쪽</h2>
+<figure><svg viewBox="0 0 1220 362" role="img" aria-label="직원이 입고 제품을 촬영해 스펙과 가격을 올리면 고객이 자기 언어로 찜·가격 제안·문의를 남기고 직원이 답하는 10단계 흐름">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="0" y="10" width="1220" height="104" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity=".2"/>
+<text x="42" y="66.0" text-anchor="middle" font-size="13" font-weight="700">고객</text>
+<rect x="0" y="114" width="1220" height="104" fill="currentColor" fill-opacity="0.0" stroke="currentColor" stroke-opacity=".2"/>
+<text x="42" y="170.0" text-anchor="middle" font-size="13" font-weight="700">플랫폼</text>
+<rect x="0" y="218" width="1220" height="104" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity=".2"/>
+<text x="42" y="274.0" text-anchor="middle" font-size="13" font-weight="700">직원</text>
+<rect x="84" y="244" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="132.0" y="265" text-anchor="middle" font-size="12" font-weight="700">① 입고·촬영</text>
+<text x="132.0" y="283" text-anchor="middle" font-size="11" opacity=".8">제품 사진</text>
+<text x="132.0" y="298" text-anchor="middle" font-size="11" opacity=".8">라벨 포함</text>
+<rect x="198" y="140" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="246.0" y="161" text-anchor="middle" font-size="12" font-weight="700">② 스펙 초안</text>
+<text x="246.0" y="179" text-anchor="middle" font-size="11" opacity=".8">사진 → AI</text>
+<text x="246.0" y="194" text-anchor="middle" font-size="11" opacity=".8">직원이 확인</text>
+<rect x="312" y="244" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="360.0" y="265" text-anchor="middle" font-size="12" font-weight="700">③ 가격 산정</text>
+<text x="360.0" y="283" text-anchor="middle" font-size="11" opacity=".8">시세 참고</text>
+<text x="360.0" y="298" text-anchor="middle" font-size="11" opacity=".8">매입가 비공개</text>
+<rect x="426" y="140" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="474.0" y="161" text-anchor="middle" font-size="12" font-weight="700">④ 게시</text>
+<text x="474.0" y="179" text-anchor="middle" font-size="11" opacity=".8">KO·EN·中</text>
+<text x="474.0" y="194" text-anchor="middle" font-size="11" opacity=".8">자동 번역</text>
+<rect x="540" y="36" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="588.0" y="57" text-anchor="middle" font-size="12" font-weight="700">⑤ 상품 열람</text>
+<text x="588.0" y="75" text-anchor="middle" font-size="11" opacity=".8">자기 언어로</text>
+<text x="588.0" y="90" text-anchor="middle" font-size="11" opacity=".8">사진·스펙</text>
+<rect x="540" y="23" width="34" height="16" rx="8" fill="#2563eb"/>
+<text x="557" y="34.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">소통</text>
+<rect x="654" y="36" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="702.0" y="57" text-anchor="middle" font-size="12" font-weight="700">⑥ 찜·제안·문의</text>
+<text x="702.0" y="75" text-anchor="middle" font-size="11" opacity=".8">상품 하단</text>
+<text x="702.0" y="90" text-anchor="middle" font-size="11" opacity=".8">자기 언어</text>
+<rect x="654" y="23" width="34" height="16" rx="8" fill="#2563eb"/>
+<text x="671" y="34.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">소통</text>
+<rect x="768" y="140" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="816.0" y="161" text-anchor="middle" font-size="12" font-weight="700">⑦ 직원 알림</text>
+<text x="816.0" y="179" text-anchor="middle" font-size="11" opacity=".8">한국어 번역</text>
+<text x="816.0" y="194" text-anchor="middle" font-size="11" opacity=".8">원문도 표시</text>
+<rect x="768" y="127" width="34" height="16" rx="8" fill="#2563eb"/>
+<text x="785" y="138.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">소통</text>
+<rect x="882" y="244" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="930.0" y="265" text-anchor="middle" font-size="12" font-weight="700">⑧ 답변·수락</text>
+<text x="930.0" y="283" text-anchor="middle" font-size="11" opacity=".8">수락·역제안</text>
+<text x="930.0" y="298" text-anchor="middle" font-size="11" opacity=".8">한국어로 입력</text>
+<rect x="996" y="140" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="1044.0" y="161" text-anchor="middle" font-size="12" font-weight="700">⑨ 고객에게 전달</text>
+<text x="1044.0" y="179" text-anchor="middle" font-size="11" opacity=".8">고객 언어로</text>
+<text x="1044.0" y="194" text-anchor="middle" font-size="11" opacity=".8">이메일 알림</text>
+<rect x="996" y="127" width="34" height="16" rx="8" fill="#2563eb"/>
+<text x="1013" y="138.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">소통</text>
+<rect x="1110" y="36" width="96" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity=".6"/>
+<text x="1158.0" y="57" text-anchor="middle" font-size="12" font-weight="700">⑩ 거래 합의</text>
+<text x="1158.0" y="75" text-anchor="middle" font-size="11" opacity=".8">방문·택배</text>
+<text x="1158.0" y="90" text-anchor="middle" font-size="11" opacity=".8">입금 후 처리</text>
+<rect x="1110" y="23" width="34" height="16" rx="8" fill="#6b7280"/>
+<text x="1127" y="34.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">밖</text>
+<polyline points="180,277.0 189,277.0 189,173.0 198,173.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<polyline points="294,173.0 303,173.0 303,277.0 312,277.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<polyline points="408,277.0 417,277.0 417,173.0 426,173.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<polyline points="522,173.0 531,173.0 531,69.0 540,69.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<polyline points="636,69.0 654,69.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<polyline points="750,69.0 759,69.0 759,173.0 768,173.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<polyline points="864,173.0 873,173.0 873,277.0 882,277.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<polyline points="978,277.0 987,277.0 987,173.0 996,173.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<polyline points="1092,173.0 1101,173.0 1101,69.0 1110,69.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="84" y="332" width="34" height="16" rx="8" fill="#2563eb"/><text x="101" y="344" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">소통</text>
+<text x="126" y="344" font-size="12">말이 통해야 하는 지점(자동 번역)</text>
+<rect x="414" y="332" width="34" height="16" rx="8" fill="#6b7280"/><text x="431" y="344" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">밖</text>
+<text x="456" y="344" font-size="12">플랫폼 밖 (기존 방식 그대로)</text>
+</svg>
+<figcaption>①~④가 직원의 상품 올리기, ⑤~⑨가 바이어 반응과 답변. 말이 오가는 ⑤⑥⑦⑨는 모두 자동 번역(원문도 같이 보관). ⑩은 합의 후 기존처럼 방문/택배 + 입금 후 출고라 플랫폼이 관여하지 않음.</figcaption></figure>
+
+<h2>2. 시스템 구조 — 처음엔 서버 한 덩어리</h2>
+<figure><svg viewBox="0 0 1120 380" role="img" aria-label="고객 웹, 직원 입고 화면, 직원 관리가 하나의 플랫폼 서버를 쓰고, 서버는 번역·AI, 이메일, 사진 저장소와 연결되는 구조">
+<defs>
+<marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="ar2s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+</defs>
+<text x="95" y="30" text-anchor="middle" font-size="12" font-weight="700" opacity=".7">사용자</text>
+<rect x="20" y="68" width="150" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/>
+<text x="95.0" y="98.0" text-anchor="middle" font-size="13" font-weight="700">고객 웹</text>
+<text x="95.0" y="115.0" text-anchor="middle" font-size="11" opacity=".8">KO · EN · 中</text>
+<rect x="20" y="138" width="150" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/>
+<text x="95.0" y="168.0" text-anchor="middle" font-size="13" font-weight="700">직원 입고 화면</text>
+<text x="95.0" y="185.0" text-anchor="middle" font-size="11" opacity=".8">모바일 촬영·스펙·가격</text>
+<rect x="20" y="208" width="150" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/>
+<text x="95.0" y="238.0" text-anchor="middle" font-size="13" font-weight="700">직원 관리</text>
+<text x="95.0" y="255.0" text-anchor="middle" font-size="11" opacity=".8">제안·문의 답변</text>
+<line x1="170" y1="101" x2="300" y2="101" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)" marker-start="url(#ar2s)"/>
+<text x="235.0" y="94" text-anchor="middle" font-size="11">열람·찜·제안</text>
+<line x1="170" y1="171" x2="300" y2="171" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)" marker-start="url(#ar2s)"/>
+<text x="235.0" y="164" text-anchor="middle" font-size="11">사진 업로드</text>
+<line x1="170" y1="241" x2="300" y2="241" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)" marker-start="url(#ar2s)"/>
+<text x="235.0" y="234" text-anchor="middle" font-size="11">답변·가격</text>
+<rect x="300" y="40" width="440" height="316" rx="12" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-width="1.6"/>
+<text x="520" y="30" text-anchor="middle" font-size="12" font-weight="700" opacity=".7">플랫폼 서버 (한 덩어리로 시작)</text>
+<rect x="318" y="68" width="190" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.9" stroke-width="1.6"/>
+<text x="413.0" y="98.0" text-anchor="middle" font-size="13" font-weight="700">상품 카탈로그</text>
+<text x="413.0" y="115.0" text-anchor="middle" font-size="11" opacity=".8">3개 언어 게시·검색</text>
+<rect x="318" y="138" width="190" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.9" stroke-width="1.6"/>
+<text x="413.0" y="168.0" text-anchor="middle" font-size="13" font-weight="700">상품 등록</text>
+<text x="413.0" y="185.0" text-anchor="middle" font-size="11" opacity=".8">사진·스펙·판매가</text>
+<rect x="318" y="208" width="190" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.9" stroke-width="1.6"/>
+<text x="413.0" y="238.0" text-anchor="middle" font-size="13" font-weight="700">찜·제안·문의</text>
+<text x="413.0" y="255.0" text-anchor="middle" font-size="11" opacity=".8">상품별 대화 스레드</text>
+<rect x="532" y="68" width="190" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.9" stroke-width="1.6"/>
+<text x="627.0" y="98.0" text-anchor="middle" font-size="13" font-weight="700">다국어·번역</text>
+<text x="627.0" y="115.0" text-anchor="middle" font-size="11" opacity=".8">양방향 자동 번역</text>
+<rect x="532" y="138" width="190" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.9" stroke-width="1.6"/>
+<text x="627.0" y="168.0" text-anchor="middle" font-size="13" font-weight="700">알림</text>
+<text x="627.0" y="185.0" text-anchor="middle" font-size="11" opacity=".8">새 문의·답변</text>
+<rect x="532" y="208" width="190" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.9" stroke-width="1.6"/>
+<text x="627.0" y="238.0" text-anchor="middle" font-size="13" font-weight="700">사진 처리</text>
+<text x="627.0" y="255.0" text-anchor="middle" font-size="11" opacity=".8">리사이즈·저장</text>
+<rect x="318" y="296" width="404" height="46" rx="8" fill="Canvas" stroke="currentColor" stroke-dasharray="5 3"/>
+<text x="520" y="314" text-anchor="middle" font-size="13" font-weight="700">DB</text>
+<text x="520" y="331" text-anchor="middle" font-size="11" opacity=".8">상품 · 사진 · 제안 · 문의 · 고객(회사·언어·승인)</text>
+<text x="985" y="30" text-anchor="middle" font-size="12" font-weight="700" opacity=".7">외부 서비스</text>
+<rect x="870" y="68" width="230" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/>
+<text x="985.0" y="98.0" text-anchor="middle" font-size="13" font-weight="700">번역 · AI API</text>
+<text x="985.0" y="115.0" text-anchor="middle" font-size="11" opacity=".8">번역 + 사진 → 스펙 초안</text>
+<rect x="870" y="138" width="230" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/>
+<text x="985.0" y="168.0" text-anchor="middle" font-size="13" font-weight="700">이메일 (+WhatsApp 등)</text>
+<text x="985.0" y="185.0" text-anchor="middle" font-size="11" opacity=".8">고객이 쓰는 채널로</text>
+<rect x="870" y="208" width="230" height="66" rx="8" fill="Canvas" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/>
+<text x="985.0" y="238.0" text-anchor="middle" font-size="13" font-weight="700">사진 저장소</text>
+<text x="985.0" y="255.0" text-anchor="middle" font-size="11" opacity=".8">클라우드 저장</text>
+<line x1="722" y1="101" x2="870" y2="101" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)" marker-start="url(#ar2s)"/>
+<text x="796.0" y="94" text-anchor="middle" font-size="11">번역·스펙 요청</text>
+<line x1="722" y1="171" x2="870" y2="171" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)"/>
+<text x="796.0" y="164" text-anchor="middle" font-size="11">알림 발송</text>
+<line x1="722" y1="241" x2="870" y2="241" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar2)" marker-start="url(#ar2s)"/>
+<text x="796.0" y="234" text-anchor="middle" font-size="11">저장</text>
+</svg>
+<figcaption>하나의 서버·DB로 시작하고 번역·AI, 이메일, 사진 저장만 외부에 맡김. 고객 언어는 가입 때 정해 화면과 알림에 같이 적용. 사진에서 스펙 초안을 뽑는 건 AI, 최종 확인은 직원.</figcaption></figure>
+
+<h2>3. 상품 상태 — 제안이 들어오면 「협의 중」</h2>
+<figure><svg viewBox="0 0 1220 205" role="img" aria-label="상품 상태가 입고에서 판매 완료까지 7단계로 이어지고, 게시 중과 협의 중이 고객에게 보이는 구간임을 표시한 흐름">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+<rect x="20" y="30" width="128" height="62" rx="8" fill="Canvas" stroke="currentColor" stroke-width="1" stroke-opacity="0.6"/>
+<text x="84.0" y="58" text-anchor="middle" font-size="13" font-weight="700">입고</text>
+<text x="84.0" y="78" text-anchor="middle" font-size="11" opacity=".8">변경: 직원</text>
+<line x1="148" y1="61" x2="170" y2="61" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar3)"/>
+<rect x="170" y="30" width="128" height="62" rx="8" fill="Canvas" stroke="currentColor" stroke-width="1" stroke-opacity="0.6"/>
+<text x="234.0" y="58" text-anchor="middle" font-size="13" font-weight="700">스펙 작성</text>
+<text x="234.0" y="78" text-anchor="middle" font-size="11" opacity=".8">변경: 직원</text>
+<line x1="298" y1="61" x2="320" y2="61" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar3)"/>
+<rect x="320" y="30" width="128" height="62" rx="8" fill="Canvas" stroke="currentColor" stroke-width="1" stroke-opacity="0.6"/>
+<text x="384.0" y="58" text-anchor="middle" font-size="13" font-weight="700">가격 확정</text>
+<text x="384.0" y="78" text-anchor="middle" font-size="11" opacity=".8">변경: 직원</text>
+<line x1="448" y1="61" x2="470" y2="61" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar3)"/>
+<rect x="470" y="30" width="128" height="62" rx="8" fill="Canvas" stroke="#dc2626" stroke-width="2" stroke-opacity="1"/>
+<text x="534.0" y="58" text-anchor="middle" font-size="13" font-weight="700">게시 중</text>
+<text x="534.0" y="78" text-anchor="middle" font-size="11" opacity=".8">변경: 직원</text>
+<line x1="598" y1="61" x2="620" y2="61" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar3)"/>
+<rect x="620" y="30" width="128" height="62" rx="8" fill="Canvas" stroke="#dc2626" stroke-width="2" stroke-opacity="1"/>
+<text x="684.0" y="58" text-anchor="middle" font-size="13" font-weight="700">협의 중</text>
+<text x="684.0" y="78" text-anchor="middle" font-size="11" opacity=".8">변경: 시스템</text>
+<line x1="748" y1="61" x2="770" y2="61" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar3)"/>
+<rect x="770" y="30" width="128" height="62" rx="8" fill="Canvas" stroke="currentColor" stroke-width="1" stroke-opacity="0.6"/>
+<text x="834.0" y="58" text-anchor="middle" font-size="13" font-weight="700">거래 합의</text>
+<text x="834.0" y="78" text-anchor="middle" font-size="11" opacity=".8">변경: 직원</text>
+<line x1="898" y1="61" x2="920" y2="61" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar3)"/>
+<rect x="920" y="30" width="128" height="62" rx="8" fill="Canvas" stroke="currentColor" stroke-width="1" stroke-opacity="0.6"/>
+<text x="984.0" y="58" text-anchor="middle" font-size="13" font-weight="700">판매 완료</text>
+<text x="984.0" y="78" text-anchor="middle" font-size="11" opacity=".8">변경: 직원</text>
+<line x1="534.0" y1="92" x2="534.0" y2="124" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#ar3)"/>
+<rect x="470" y="124" width="128" height="36" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3" stroke-opacity=".7"/>
+<text x="534.0" y="146" text-anchor="middle" font-size="11">가격 수정</text>
+<line x1="684.0" y1="92" x2="684.0" y2="124" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#ar3)"/>
+<rect x="620" y="124" width="128" height="36" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3" stroke-opacity=".7"/>
+<text x="684.0" y="146" text-anchor="middle" font-size="11">무응답 → 재게시</text>
+<line x1="834.0" y1="92" x2="834.0" y2="124" stroke="currentColor" stroke-dasharray="4 3" marker-end="url(#ar3)"/>
+<rect x="770" y="124" width="128" height="36" rx="8" fill="none" stroke="currentColor" stroke-dasharray="4 3" stroke-opacity=".7"/>
+<text x="834.0" y="146" text-anchor="middle" font-size="11">취소 → 재게시</text>
+<text x="20" y="192" font-size="11" opacity=".8">빨간 테두리 = 고객이 보는 구간. 찜·제안·문의가 들어오면 자동으로 「협의 중」이 되고, 한 상품에 제안이 여러 개 쌓여도 직원이 하나를 골라 「거래 합의」로 넘김.</text>
+</svg>
+<figcaption>상태 7개. 변경 주체를 같이 적어 누가 움직여야 다음으로 가는지 보이게 함.</figcaption></figure>
+
+<h2>4. 제품군별 상품 틀 — 지금 파는 4종 기준</h2>
+<div class="grid">
+<div class="card"><h3>서버 본체</h3><ul><li>브랜드 · 모델 · 폼팩터(1U/2U/타워)</li><li>CPU · 소켓 수</li><li>메모리 슬롯 수·종류·최대 용량</li><li>RAM/HDD 포함 여부</li><li>수량 · 대당가</li><li><b>사진 필수</b> (대수가 적어 한 대씩 촬영)</li></ul></div>
+<div class="card"><h3>서버 메모리</h3><ul><li>제조사(삼성·하이닉스·마이크론)</li><li>D3 / D4 / D5 · 용량 · 속도 · Rank</li><li>RDIMM / UDIMM 구분</li><li>수량(수백 개 단위) · 개당가</li><li>사진은 규격별 공용 이미지 1장</li></ul></div>
+<div class="card"><h3>서버 CPU</h3><ul><li>시리즈(Xeon, Core X) · 모델</li><li>코어 · 클럭</li><li>수량 · 개당가</li></ul></div>
+<div class="card"><h3>그래픽카드</h3><ul><li>시리즈(Quadro, Tesla, RTX) · 모델</li><li>VRAM</li><li>수량 · 개당가 (가격문의 허용)</li></ul></div>
+</div>
+<figure style="margin-top:14px"><figcaption style="margin:0;opacity:.9">공통: 가격은 VAT 별도, 가격 칸이 비면 「가격문의」로 표시되어 제안·문의만 가능. 바탕화면의 재고 판매 리스트 3개(서버메모리·CPU·그래픽카드 통합, 서버본체 브랜드별)는 이 틀에 그대로 맞아서 <b>처음 한 번에 불러오기</b> 가능. 「서버메모리_시세비교」는 매입가가 들어 있어 <b>직원 가격 산정 화면에서만</b> 참고하고 고객에게는 절대 노출되지 않게 분리.</figcaption></figure>
+
+<h2>5. 화면 목록 (1차 범위)</h2>
+<div class="grid">
+<div class="card"><h3>고객 (KO / EN / 中)</h3><ul>
+<li>가입(회사명·국가·언어) + 로그인</li>
+<li>상품 목록: 종류·상태·가격 필터</li>
+<li>상품 상세: 사진, 스펙, 가격, 재고 수량</li>
+<li>상세 하단: ♡ 찜 · 가격 제안(희망 수량 포함) · 문의 남기기</li>
+<li>내 찜 / 내 제안 / 내 문의 + 답변</li></ul></div>
+<div class="card"><h3>직원 (한국어)</h3><ul>
+<li>입고 등록: 촬영 → 스펙 초안 확인 → 판매가 (옆에 내부 시세 참고)</li><li>기존 재고 리스트 일괄 불러오기 · 수량 갱신</li>
+<li>상품 관리: 게시·수정·숨김·판매 완료</li>
+<li>받은 제안·문의: 원문 + 한국어, 바로 답변·수락·역제안</li>
+<li>가입 승인, 고객 메모</li></ul></div>
+<div class="card"><h3>자동 메시지</h3><ul>
+<li>새 제안·문의 → 직원</li>
+<li>답변·역제안 → 고객 (고객 언어)</li>
+<li>찜한 상품 가격 인하·판매 완료 → 고객</li></ul></div>
+</div>
+
+<h2>6. 화면 와이어프레임 (1차)</h2>
+<div class="grid wf">
+<figure><div style="font-weight:700;margin-bottom:6px">고객 · 상품 목록</div><svg viewBox="0 0 460 470" role="img" aria-label="상품 목록: 파트넘버 검색, 필터 칩, 규격·재고·단가가 한 줄인 촘촘한 표"><rect x="0" y="0" width="460" height="470" rx="14" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"/><rect x="16" y="14" width="330" height="28" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="26" y="32" font-size="11.5" text-anchor="start" opacity="0.6" fill="currentColor">파트넘버 붙여넣기 · 검색</text><rect x="356" y="14" width="88" height="28" rx="14" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="372" y="32" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">표</text><text x="400" y="32" font-size="11.5" text-anchor="start" opacity="0.6" fill="currentColor">카드</text><rect x="16" y="54" width="76" height="24" rx="12" fill="#0D9488" stroke="#0D9488" stroke-opacity="1" stroke-width="1"/><text x="54" y="70" font-size="11" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">DDR4 &#9662;</text><rect x="98" y="54" width="76" height="24" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="136" y="70" font-size="11" text-anchor="middle" opacity="1" fill="currentColor">32G &#9662;</text><rect x="180" y="54" width="76" height="24" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="218" y="70" font-size="11" text-anchor="middle" opacity="1" fill="currentColor">삼성 &#9662;</text><rect x="262" y="54" width="76" height="24" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="300" y="70" font-size="11" text-anchor="middle" opacity="1" fill="currentColor">RDIMM &#9662;</text><rect x="16" y="90" width="428" height="26" rx="4" fill="currentColor" stroke="currentColor" stroke-opacity="0" stroke-width="1"/><rect x="16" y="90" width="428" height="26" rx="4" fill="currentColor" fill-opacity=".08"/><text x="24" y="107" font-size="11" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">규격</text><text x="270" y="107" font-size="11" text-anchor="end" opacity="1" fill="currentColor" font-weight="700">재고</text><text x="340" y="107" font-size="11" text-anchor="end" opacity="1" fill="currentColor" font-weight="700">단가(원)</text><text x="436" y="107" font-size="11" text-anchor="end" opacity="1" fill="currentColor" font-weight="700"></text><rect x="24" y="130" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/><text x="60" y="149" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">삼성 D4 32G 3200 2Rx4</text><text x="270" y="149" font-size="11.5" text-anchor="end" opacity="1" fill="currentColor">406</text><text x="340" y="149" font-size="11.5" text-anchor="end" opacity="0.9" fill="currentColor">000,000</text><text x="376" y="149" font-size="11" text-anchor="middle" opacity="0.8" fill="currentColor">&#9825; 제안</text><line x1="16" y1="164" x2="444" y2="164" stroke="currentColor" stroke-opacity="0.15"/><rect x="24" y="170" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/><text x="60" y="189" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">삼성 D4 32G 2933 2Rx4</text><text x="270" y="189" font-size="11.5" text-anchor="end" opacity="1" fill="currentColor">67</text><text x="340" y="189" font-size="11.5" text-anchor="end" opacity="0.9" fill="currentColor">000,000</text><rect x="352" y="174" width="48" height="20" rx="10" fill="#FEF3C7" stroke="#B45309" stroke-opacity="1" stroke-width="1"/><text x="376" y="188" font-size="10.5" text-anchor="middle" opacity="1" fill="#B45309" font-weight="700">제안중</text><line x1="16" y1="204" x2="444" y2="204" stroke="currentColor" stroke-opacity="0.15"/><rect x="24" y="210" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/><text x="60" y="229" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">삼성 D4 32G 3200 2Rx8</text><text x="270" y="229" font-size="11.5" text-anchor="end" opacity="1" fill="currentColor">8</text><text x="340" y="229" font-size="11.5" text-anchor="end" opacity="0.9" fill="currentColor">000,000</text><text x="376" y="229" font-size="11" text-anchor="middle" opacity="0.8" fill="currentColor">&#9825; 제안</text><line x1="16" y1="244" x2="444" y2="244" stroke="currentColor" stroke-opacity="0.15"/><rect x="24" y="250" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/><text x="60" y="269" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">하이닉스 D4 32G 2666 2Rx4</text><text x="270" y="269" font-size="11.5" text-anchor="end" opacity="1" fill="currentColor">119</text><text x="340" y="269" font-size="11.5" text-anchor="end" opacity="0.9" fill="currentColor">000,000</text><text x="376" y="269" font-size="11" text-anchor="middle" opacity="0.8" fill="currentColor">&#9825; 제안</text><line x1="16" y1="284" x2="444" y2="284" stroke="currentColor" stroke-opacity="0.15"/><rect x="24" y="290" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/><text x="60" y="309" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">하이닉스 D4 32G 3200 2Rx4</text><text x="270" y="309" font-size="11.5" text-anchor="end" opacity="1" fill="currentColor">8</text><text x="340" y="309" font-size="11.5" text-anchor="end" opacity="0.9" fill="currentColor">가격문의</text><text x="376" y="309" font-size="11" text-anchor="middle" opacity="0.8" fill="currentColor">&#9825; 제안</text><line x1="16" y1="324" x2="444" y2="324" stroke="currentColor" stroke-opacity="0.15"/><rect x="24" y="330" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/><text x="60" y="349" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">마이크론 D4 32G 2666 2Rx4</text><text x="270" y="349" font-size="11.5" text-anchor="end" opacity="1" fill="currentColor">20</text><text x="340" y="349" font-size="11.5" text-anchor="end" opacity="0.9" fill="currentColor">000,000</text><text x="376" y="349" font-size="11" text-anchor="middle" opacity="0.8" fill="currentColor">&#9825; 제안</text><line x1="16" y1="364" x2="444" y2="364" stroke="currentColor" stroke-opacity="0.15"/><rect x="24" y="370" width="28" height="28" rx="4" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1"/><text x="60" y="389" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">마이크론 D4 32G 2400 2Rx4</text><text x="270" y="389" font-size="11.5" text-anchor="end" opacity="1" fill="currentColor">5</text><text x="340" y="389" font-size="11.5" text-anchor="end" opacity="0.9" fill="currentColor">000,000</text><text x="376" y="389" font-size="11" text-anchor="middle" opacity="0.8" fill="currentColor">&#9825; 제안</text><line x1="16" y1="404" x2="444" y2="404" stroke="currentColor" stroke-opacity="0.15"/><text x="16" y="428" font-size="11" text-anchor="start" opacity="0.7" fill="currentColor">1 · 2 · 3 … 페이지   (전체 88규격)</text><text x="16" y="452" font-size="11" text-anchor="start" opacity="0.8" fill="currentColor">수백 개 같은 모양의 메모리는 사진 카드보다 표가 비교하기 쉬움</text></svg><figcaption>메모리·CPU처럼 규격이 많은 품목은 표가 기본(본체·GPU는 카드 토글). 필터로 세대·용량·제조사를 좁히고, 이미 제안한 품목은 노란 「제안중」 배지로 표시.</figcaption></figure>
+<figure><div style="font-weight:700;margin-bottom:6px">고객 · 상품 상세</div><svg viewBox="0 0 320 470" role="img" aria-label="고객 상품 상세 화면: 사진, 스펙, 가격 아래에 찜, 가격 제안, 문의 버튼"><rect x="0" y="0" width="320" height="470" rx="14" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"/><rect x="0" y="0" width="320" height="36" rx="14" fill="currentColor" stroke="currentColor" stroke-opacity="0" stroke-width="1"/><text x="14" y="23" font-size="12" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">Korea Server Stock</text><text x="306" y="23" font-size="11" text-anchor="end" opacity="1" fill="currentColor">KO · EN · 中 &#9776;</text><rect x="16" y="48" width="288" height="126" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/><line x1="16" y1="48" x2="304" y2="174" stroke="currentColor" stroke-opacity="0.25"/><line x1="304" y1="48" x2="16" y2="174" stroke="currentColor" stroke-opacity="0.25"/><text x="160" y="116" font-size="12" text-anchor="middle" opacity="0.7" fill="currentColor">제품 사진</text><text x="16" y="198" font-size="14" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">Dell PowerEdge R340 (1U)</text><text x="16" y="216" font-size="11" text-anchor="start" opacity="0.8" fill="currentColor">Xeon E-2246G · DDR4 UDIMM 4슬롯</text><text x="16" y="242" font-size="11" text-anchor="start" opacity="0.7" fill="currentColor">CPU</text><text x="80" y="242" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">Xeon E-2246G · 1소켓</text><line x1="16" y1="248" x2="304" y2="248" stroke="currentColor" stroke-opacity="0.15"/><text x="16" y="262" font-size="11" text-anchor="start" opacity="0.7" fill="currentColor">메모리</text><text x="80" y="262" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">4슬롯 · 최대 64GB</text><line x1="16" y1="268" x2="304" y2="268" stroke="currentColor" stroke-opacity="0.15"/><text x="16" y="282" font-size="11" text-anchor="start" opacity="0.7" fill="currentColor">구성</text><text x="80" y="282" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">RAM·HDD 없음 (본체)</text><line x1="16" y1="288" x2="304" y2="288" stroke="currentColor" stroke-opacity="0.15"/><text x="16" y="312" font-size="18" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">000,000원</text><text x="130" y="312" font-size="11" text-anchor="start" opacity="0.8" fill="currentColor">VAT 별도 · 재고 1대</text><rect x="16" y="330" width="88" height="40" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="60.0" y="354.0" font-size="12" text-anchor="middle" opacity="1" fill="currentColor">&#9825; 찜</text><rect x="116" y="330" width="88" height="40" rx="6" fill="#0F2A4A" stroke="#0F2A4A" stroke-opacity="1" stroke-width="1"/><text x="160.0" y="354.0" font-size="12" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">가격 제안</text><rect x="216" y="330" width="88" height="40" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="260.0" y="354.0" font-size="12" text-anchor="middle" opacity="1" fill="currentColor">문의</text><text x="16" y="396" font-size="12" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">내가 남긴 제안·문의</text><rect x="16" y="406" width="288" height="34" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 3"/><text x="26" y="427" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">제안 000원 · 답변 대기 중</text></svg><figcaption>가격 바로 아래 세 버튼이 이 서비스의 핵심. 가격이 비어 있는 품목은 「가격문의」로 표시되고 제안 버튼이 문의로 바뀜. 가격 제안을 누르면 단가 + 수량 입력창.</figcaption></figure>
+<figure><div style="font-weight:700;margin-bottom:6px">고객 · 가입</div><svg viewBox="0 0 320 470" role="img" aria-label="회원가입 화면: 이메일, 비밀번호, 회사명, 국가, 언어 입력 후 가입 신청"><rect x="0" y="0" width="320" height="470" rx="14" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"/><text x="160" y="30" font-size="15" text-anchor="middle" opacity="1" fill="currentColor" font-weight="700">회원가입</text><text x="16" y="62" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">이메일</text><rect x="16" y="68" width="288" height="30" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="26" y="87.0" font-size="11.5" text-anchor="start" opacity="0.6" fill="currentColor"></text><text x="16" y="120" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">비밀번호</text><rect x="16" y="126" width="288" height="30" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="26" y="145.0" font-size="11.5" text-anchor="start" opacity="0.6" fill="currentColor"></text><text x="16" y="178" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">회사명</text><rect x="16" y="184" width="288" height="30" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="26" y="203.0" font-size="11.5" text-anchor="start" opacity="0.6" fill="currentColor"></text><text x="16" y="236" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">국가</text><rect x="16" y="242" width="288" height="30" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="26" y="261.0" font-size="11.5" text-anchor="start" opacity="0.6" fill="currentColor"></text><text x="16" y="294" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">사용 언어 (KO · EN · 中)</text><rect x="16" y="300" width="288" height="30" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="26" y="319.0" font-size="11.5" text-anchor="start" opacity="0.6" fill="currentColor"></text><rect x="16" y="350" width="288" height="42" rx="6" fill="#0F2A4A" stroke="#0F2A4A" stroke-opacity="1" stroke-width="1"/><text x="160.0" y="375.0" font-size="12" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">가입 신청</text><rect x="16" y="408" width="288" height="48" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 3"/><text x="26" y="427" font-size="11" text-anchor="start" opacity="1" fill="currentColor">신청 후 직원이 승인하면 이메일로 알려드려요</text><text x="26" y="445" font-size="11" text-anchor="start" opacity="0.8" fill="currentColor">승인 전: 열람·찜 가능 / 제안·문의는 승인 후</text></svg><figcaption>이메일 + 회사명으로 신청, 직원이 승인. 승인 전에도 둘러보고 찜은 가능, 제안·문의는 승인 후(제 추천, 바꿀 수 있음).</figcaption></figure>
+<figure><div style="font-weight:700;margin-bottom:6px">직원 · 입고 등록 (모바일)</div><svg viewBox="0 0 320 470" role="img" aria-label="직원 입고 등록 화면: 사진, 제품군, AI 스펙 초안, 수량, 판매가, 내부 시세 참고, 게시"><rect x="0" y="0" width="320" height="470" rx="14" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"/><text x="16" y="28" font-size="14" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">입고 등록 (직원)</text><rect x="16" y="42" width="60" height="60" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/><line x1="16" y1="42" x2="76" y2="102" stroke="currentColor" stroke-opacity="0.15"/><rect x="84" y="42" width="60" height="60" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/><line x1="84" y1="42" x2="144" y2="102" stroke="currentColor" stroke-opacity="0.15"/><rect x="152" y="42" width="60" height="60" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/><line x1="152" y1="42" x2="212" y2="102" stroke="currentColor" stroke-opacity="0.15"/><rect x="220" y="42" width="84" height="60" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 3"/><text x="262" y="76" font-size="12" text-anchor="middle" opacity="1" fill="currentColor">+ 촬영</text><rect x="16" y="114" width="66" height="26" rx="13" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="49" y="131" font-size="12" text-anchor="middle" opacity="1" fill="currentColor">본체</text><rect x="90" y="114" width="66" height="26" rx="13" fill="#0F2A4A" stroke="#0F2A4A" stroke-opacity="1" stroke-width="1"/><text x="123" y="131" font-size="12" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">메모리</text><rect x="164" y="114" width="66" height="26" rx="13" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="197" y="131" font-size="12" text-anchor="middle" opacity="1" fill="currentColor">CPU</text><rect x="238" y="114" width="66" height="26" rx="13" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="271" y="131" font-size="12" text-anchor="middle" opacity="1" fill="currentColor">GPU</text><rect x="16" y="150" width="288" height="24" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1" stroke-dasharray="4 3"/><text x="26" y="166" font-size="11" text-anchor="start" opacity="1" fill="currentColor">AI 스펙 초안 — 틀린 곳만 고치세요</text><text x="16" y="202" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">제조사</text><rect x="80" y="184" width="224" height="26" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="90" y="201.0" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">삼성</text><text x="16" y="236" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">규격</text><rect x="80" y="218" width="224" height="26" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="90" y="235.0" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">D4 32G 3200 2Rx4</text><text x="16" y="270" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">형태</text><rect x="80" y="252" width="224" height="26" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="90" y="269.0" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">RDIMM</text><text x="16" y="304" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">수량</text><rect x="80" y="286" width="224" height="26" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="90" y="303.0" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">000</text><text x="16" y="338" font-size="11.5" text-anchor="start" opacity="0.8" fill="currentColor">판매가</text><rect x="80" y="320" width="224" height="26" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="90" y="337.0" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">000,000 원 (VAT 별도)</text><rect x="16" y="358" width="288" height="48" rx="6" fill="none" stroke="#dc2626" stroke-opacity="0.9" stroke-width="1" stroke-dasharray="4 3"/><text x="26" y="376" font-size="11" text-anchor="start" opacity="1" fill="#dc2626" font-weight="700">[내부 전용] 고객에게 안 보임</text><text x="26" y="396" font-size="11" text-anchor="start" opacity="0.85" fill="currentColor">시세 최저 000 · 매입 평균 000</text><rect x="16" y="418" width="288" height="40" rx="6" fill="#0F2A4A" stroke="#0F2A4A" stroke-opacity="1" stroke-width="1"/><text x="160.0" y="442.0" font-size="12" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">게시하기 (KO · EN · 中 자동 번역)</text></svg><figcaption>촬영 → 제품군 선택 → AI가 채운 스펙 확인 → 판매가. 붉은 칸은 직원 전용 시세 참고, 고객에게는 어떤 경로로도 안 나감.</figcaption></figure>
+<figure><div style="font-weight:700;margin-bottom:6px">직원 · 받은 제안·문의함</div><svg viewBox="0 0 460 470" role="img" aria-label="직원 받은 제안·문의함: 목록과 원문·한국어 번역, 수락·역제안·거절"><rect x="0" y="0" width="460" height="470" rx="14" fill="none" stroke="currentColor" stroke-opacity="0.5" stroke-width="1"/><text x="16" y="28" font-size="14" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">받은 제안·문의 (직원)</text><rect x="16" y="40" width="78" height="24" rx="12" fill="#0F2A4A" stroke="#0F2A4A" stroke-opacity="1" stroke-width="1"/><text x="55" y="56" font-size="11.5" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">전체</text><rect x="100" y="40" width="78" height="24" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="139" y="56" font-size="11.5" text-anchor="middle" opacity="1" fill="currentColor">제안</text><rect x="184" y="40" width="78" height="24" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="223" y="56" font-size="11.5" text-anchor="middle" opacity="1" fill="currentColor">문의</text><rect x="268" y="40" width="78" height="24" rx="12" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="307" y="56" font-size="11.5" text-anchor="middle" opacity="1" fill="currentColor">승인 대기 2</text><rect x="16" y="76" width="428" height="44" rx="6" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/><rect x="26" y="86" width="34" height="18" rx="9" fill="#0F2A4A" stroke="none" stroke-opacity="1" stroke-width="1"/><text x="43" y="99" font-size="11" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">제안</text><text x="70" y="98" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">ABC Trading · 메모리 32G D4 · 000원 × 00개</text><text x="70" y="113" font-size="10.5" text-anchor="start" opacity="0.65" fill="currentColor">2시간 전 · 미답변</text><rect x="16" y="126" width="428" height="44" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/><rect x="26" y="136" width="34" height="18" rx="9" fill="#6b7280" stroke="none" stroke-opacity="1" stroke-width="1"/><text x="43" y="149" font-size="11" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">문의</text><text x="70" y="148" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">XYZ Co. · Dell R340 · 납기·택배 문의</text><text x="70" y="163" font-size="10.5" text-anchor="start" opacity="0.65" fill="currentColor">어제 · 미답변</text><rect x="16" y="176" width="428" height="44" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.6" stroke-width="1"/><rect x="26" y="186" width="34" height="18" rx="9" fill="#0F2A4A" stroke="none" stroke-opacity="1" stroke-width="1"/><text x="43" y="199" font-size="11" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">제안</text><text x="70" y="198" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">ABC Trading · Xeon E5-2650 v3 · 000원 × 0개</text><text x="70" y="213" font-size="10.5" text-anchor="start" opacity="0.65" fill="currentColor">어제 · 역제안함</text><text x="16" y="244" font-size="12.5" text-anchor="start" opacity="1" fill="currentColor" font-weight="700">ABC Trading · 메모리 32G D4 3200 · 제안</text><text x="16" y="266" font-size="11" text-anchor="start" opacity="0.7" fill="currentColor">원문 (EN)</text><rect x="16" y="272" width="428" height="34" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/><text x="26" y="293" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">Can you do 000 KRW each for 00 pcs?</text><text x="16" y="328" font-size="11" text-anchor="start" opacity="0.7" fill="currentColor">한국어 번역</text><rect x="16" y="334" width="428" height="34" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.4" stroke-width="1"/><text x="26" y="355" font-size="11.5" text-anchor="start" opacity="1" fill="currentColor">00개에 개당 000원 가능한가요?</text><rect x="16" y="384" width="90" height="36" rx="6" fill="#0F2A4A" stroke="#0F2A4A" stroke-opacity="1" stroke-width="1"/><text x="61.0" y="406.0" font-size="12" text-anchor="middle" opacity="1" fill="#fff" font-weight="700">수락</text><rect x="116" y="384" width="150" height="36" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="191.0" y="406.0" font-size="12" text-anchor="middle" opacity="1" fill="currentColor">역제안 ___원</text><rect x="276" y="384" width="90" height="36" rx="6" fill="none" stroke="currentColor" stroke-opacity="0.55" stroke-width="1"/><text x="321.0" y="406.0" font-size="12" text-anchor="middle" opacity="1" fill="currentColor">거절</text><text x="16" y="446" font-size="11" text-anchor="start" opacity="0.75" fill="currentColor">답변은 한국어로 쓰면 고객 언어로 자동 번역해 이메일로 전달</text></svg><figcaption>고객 원문과 한국어 번역을 나란히 보고 수락 / 역제안 / 거절. 가입 승인 대기도 같은 탭에서 처리.</figcaption></figure>
+</div>
+
+<h2>7. 디자인 방향 (제미나이 제안 반영)</h2>
+<div class="grid">
+<div class="card"><h3>분위기</h3><p style="margin:0">화려한 마케팅이 아니라 <b>「정밀 데이터시트 + 재고 대시보드」</b>. 규격·재고·등급을 맨 앞에 두고, 얇은 테두리와 작은 둥근 모서리로 투명한 실재고 도매상 느낌.</p></div>
+<div class="card"><h3>색</h3><div style="display:flex;flex-wrap:wrap;gap:6px">
+<span style="background:#0F2A4A;color:#fff;padding:3px 10px;border-radius:6px">#0F2A4A 메인(네이비)</span>
+<span style="background:#0D9488;color:#fff;padding:3px 10px;border-radius:6px">#0D9488 강조(틸)</span>
+<span style="background:#DCFCE7;color:#15803D;padding:3px 10px;border-radius:6px">수락 #15803D</span>
+<span style="background:#FEF3C7;color:#B45309;padding:3px 10px;border-radius:6px">대기·역제안 #B45309</span>
+<span style="background:#FEE2E2;color:#B91C1C;padding:3px 10px;border-radius:6px">거절·품절 #B91C1C</span>
+<span style="background:#DBEAFE;color:#1D4ED8;padding:3px 10px;border-radius:6px">AI 확인필요 #1D4ED8</span></div></div>
+<div class="card"><h3>글꼴</h3><p style="margin:0">영문·숫자 Inter, 한글 Pretendard, 중국어 간체 Noto Sans SC. 규격·가격·수량은 자리폭이 같은 숫자로 맞춰 세로 정렬.</p></div>
+</div>
+<div class="grid" style="margin-top:14px">
+<div class="card"><h3>제안 상태 배지 (모든 화면 공통)</h3><p style="margin:0">제안 대기(황) → 역제안 받음(황+버튼) → 수락(녹) / 거절(적). 목록·상세·내 제안에서 같은 모양.</p></div>
+<div class="card"><h3>피할 것 (제미나이 지적)</h3><ul style="margin:0;padding-left:18px"><li>메모리 수백 개를 사진 카드로 나열</li><li>번역 글자 길이를 무시한 고정폭 버튼 (영·한·중 폭 2배 차이)</li><li>AI가 채운 값을 확인 없이 등록 → 불확실 칸은 파란 테두리로 강제 확인</li><li>승인 전 고객을 빈 화면으로 방치 → 「승인 대기 중」 배너</li><li>단가·총액, 원문·번역 구분이 흐림</li></ul></div>
+</div>
+
+<h2>8. 결정 현황 · 남은 질문</h2>
+<div class="q ok"><b>확정 · 가입 방식</b><span>이메일 가입 + 회사명 입력, 직원 승인. (2026-12-22 데이브형 결정)</span></div>
+<div class="q ok"><b>확정 · 재고 갱신</b><span>1차 범위에서 제외, 차후에 붙일 수 있게 구조만 열어둠. 처음 상품은 현재 리스트 일괄 불러오기 또는 입고 등록으로 올림.</span></div>
+<div class="q ok"><b>확정 · 가격 표시</b><span>판매가 공개 + 「제안하기」 허용. 매입가는 어디에도 노출 안 됨.</span></div>
+<div class="q ok"><b>확정 · 제안 처리</b><span>자동 수락 없이 전부 직원이 수동 판단. 한 상품에 제안이 여러 개면 목록에서 비교 후 하나 선택.</span></div>
+<div class="q ok"><b>확정 · 대량 품목</b><span>제안 = 단가 + 희망 수량. 수락해도 재고 자동 차감은 하지 않고 직원이 수동 반영(1차).</span></div>
+<div class="q ok"><b>확정 · 언어</b><span>기본은 한국어, 고객이 화면에서 언어를 직접 고를 수 있음(영어·중국어 간체). 아랍어는 2차.</span></div>
+<div class="q ok"><b>확정 · 거래 통화</b><span>원화로만 거래. 환산 표시도 1차에서는 하지 않음.</span></div>
+<div class="q ok"><b>확정 · 서비스 이름</b><span><b>Korea Server Stock</b> (koreaserverstock.com 사용 예정). 도메인은 조회상 등록 흔적이 없었으나 실제 구입 가능 여부는 도메인 업체에서 확인 필요.</span></div>
+
+<p class="sub" style="margin-top:36px">다음 단계 제안: 와이어프레임 피드백 → 1차 MVP(상품 등록 + 3개 언어 게시 + 찜·제안·문의 + 알림).</p>
+</main>
+</body>
+</html>

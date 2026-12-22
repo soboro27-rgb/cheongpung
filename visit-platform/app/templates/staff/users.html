@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/staff">← 목록</a></p><h1>가입 승인</h1>
+<table><tr><th>회사</th><th>국가</th><th>이메일</th><th>언어</th><th>상태</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.company }}</td><td>{{ r.country }}</td><td>{{ r.email }}</td><td>{{ r.lang }}</td>
+<td><span class="pill {{ 'ok' if r.status=='approved' else ('bad' if r.status=='rejected' else 'wait') }}">{{ {'pending':'대기','approved':'승인','rejected':'거절'}[r.status] }}</span></td>
+<td><form method="post" style="display:inline" action="/staff/users/{{ r.id }}/approve"><button class="btn sm teal">승인</button></form>
+<form method="post" style="display:inline" action="/staff/users/{{ r.id }}/reject"><button class="btn sm bad">거절</button></form></td></tr>{% endfor %}</table>
+{% endblock %}

@@ -1,0 +1,126 @@
+import re
+from fastapi import APIRouter, Depends, Request, Form
+from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import select, or_, func
+from sqlalchemy.orm import Session
+from ..database import get_db
+from ..models import User, Product, Wish, Thread, Photo, LANGS, CATEGORIES
+from ..auth import current_user, hash_pw, check_pw
+from ..web import render, flash
+from .. import notify, config
+
+router = APIRouter()
+VISIBLE = ("published", "negotiating", "agreed")
+PAGE = 50
+
+
+@router.get("/")
+def home(request: Request, cat: str = "", q: str = "", page: int = 1, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    stmt = select(Product).where(Product.status.in_(VISIBLE))
+    if cat in CATEGORIES:
+        stmt = stmt.where(Product.category == cat)
+    terms = [x.lower() for x in re.split(r"[\s,]+", q.strip()) if x]
+    if terms:
+        stmt = stmt.where(or_(*[Product.search.like(f"%{x}%") for x in terms]))
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    items = db.scalars(stmt.order_by(Product.category, Product.title_ko).limit(PAGE).offset((max(page, 1) - 1) * PAGE)).all()
+    offered = set()
+    if user:
+        offered = set(db.scalars(select(Thread.product_id).where(Thread.buyer_id == user.id, Thread.kind == "offer")))
+    return render(request, "list.html", user, items=items, cat=cat, q=q, page=page, total=total, pages=(total + PAGE - 1) // PAGE, offered=offered)
+
+
+@router.get("/p/{pid}")
+def detail(pid: int, request: Request, db: Session = Depends(get_db)):
+    user = current_user(request, db)
+    p = db.get(Product, pid)
+    if not p or p.status not in VISIBLE:
+        return RedirectResponse("/", 303)
+    wished = threads = None
+    if user:
+        wished = db.scalar(select(Wish).where(Wish.user_id == user.id, Wish.product_id == pid)) is not None
+        threads = db.scalars(select(Thread).where(Thread.buyer_id == user.id, Thread.product_id == pid).order_by(Thread.id.desc())).all()
+    return render(request, "detail.html", user, p=p, wished=wished, threads=threads or [])
+
+
+@router.get("/lang/{code}")
+def set_lang(code: str, request: Request, db: Session = Depends(get_db)):
+    resp = RedirectResponse(request.headers.get("referer") or "/", 303)
+    if code in LANGS:
+        resp.set_cookie("lang", code, max_age=3600 * 24 * 365, samesite="lax")
+        u = current_user(request, db)
+        if u:
+            u.lang = code
+            db.commit()
+    return resp
+
+
+@router.get("/signup")
+def signup_form(request: Request, db: Session = Depends(get_db)):
+    return render(request, "signup.html", current_user(request, db), err=None, form={})
+
+
+@router.post("/signup")
+def signup(request: Request, email: str = Form(...), password: str = Form(...), company: str = Form(...),
+           country: str = Form(""), lang: str = Form("ko"), db: Session = Depends(get_db)):
+    email = email.strip().lower()
+    form = dict(email=email, company=company.strip(), country=country.strip(), lang=lang)
+    err = None
+    if "@" not in email or not company.strip():
+        err = "bad_input"
+    elif len(password) < 8:
+        err = "short_pw"
+    elif db.scalar(select(User).where(User.email == email)):
+        err = "dup_email"
+    if err:
+        return render(request, "signup.html", None, err=err, form=form)
+    u = User(email=email, pw_hash=hash_pw(password), company=company.strip()[:200], country=country.strip()[:100],
+             lang=lang if lang in LANGS else "ko")
+    db.add(u)
+    db.commit()
+    request.session["uid"] = u.id
+    flash(request, "signup_done")
+    notify.send(config.NOTIFY_EMAIL, f"[{config.SITE_NAME}] 가입 승인 대기: {u.company}",
+                f"{u.company} ({u.country}) / {u.email}\n승인: {config.SITE_URL}/staff/users")
+    resp = RedirectResponse("/", 303)
+    resp.set_cookie("lang", u.lang, max_age=3600 * 24 * 365, samesite="lax")
+    return resp
+
+
+@router.get("/login")
+def login_form(request: Request, db: Session = Depends(get_db)):
+    return render(request, "login.html", current_user(request, db), err=None)
+
+
+@router.post("/login")
+def login(request: Request, email: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
+    u = db.scalar(select(User).where(User.email == email.strip().lower()))
+    if not u or not check_pw(password, u.pw_hash):
+        return render(request, "login.html", None, err="bad_login")
+    request.session["uid"] = u.id
+    return RedirectResponse("/staff" if u.role == "staff" else "/", 303)
+
+
+@router.get("/logout")
+def logout(request: Request):
+    request.session.clear()
+    return RedirectResponse("/", 303)
+
+
+@router.get("/img/{photo_id}")
+def img(photo_id: int, request: Request, t: int = 0, db: Session = Depends(get_db)):
+    ph = db.get(Photo, photo_id)
+    prod = db.get(Product, ph.product_id) if ph else None
+    if not prod:
+        return Response(status_code=404)
+    if prod.status not in VISIBLE:  # 비공개·판매완료 상품 사진은 직원만
+        u = current_user(request, db)
+        if not (u and u.role == "staff"):
+            return Response(status_code=404)
+    return Response(ph.thumb if t else ph.data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/healthz")
+def healthz():
+    return {"ok": True}
