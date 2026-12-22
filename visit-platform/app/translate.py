@@ -1,4 +1,4 @@
-import base64, json, logging, re
+import base64, json, logging, re, time
 import httpx
 from . import config
 
@@ -11,9 +11,23 @@ def _call(parts, system=None):
     body = {"contents": [{"role": "user", "parts": parts}], "generationConfig": {"temperature": 0.2}}
     if system:
         body["systemInstruction"] = {"parts": [{"text": system}]}
-    r = httpx.post(URL.format(model=config.GEMINI_MODEL), headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=40)
-    r.raise_for_status()
-    return "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"]).strip()
+    # 503(과부하)·429 는 일시적이므로 재시도하고, 계속 실패하면 대체 모델로 한 번 더 시도
+    last = None
+    for model in (config.GEMINI_MODEL, config.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.5-flash"):
+        try:
+            r = httpx.post(URL.format(model=model), headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=40)
+            if r.status_code in (429, 500, 502, 503, 504):
+                last = r
+                time.sleep(2)
+                continue
+            r.raise_for_status()
+            return "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"]).strip()
+        except httpx.TransportError as e:
+            last = e
+            time.sleep(2)
+    if isinstance(last, httpx.Response):
+        last.raise_for_status()
+    raise RuntimeError(f"gemini unavailable: {last}")
 
 
 def translate(text: str, src: str, tgt: str):
