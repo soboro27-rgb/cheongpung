@@ -137,3 +137,71 @@ def parse(src: str):
         if sv:
             items += sv; labels.append("서버 본체")
     return (" + ".join(labels) or None), items
+
+
+# ---------- 엑셀 (서버 통합 재고) ----------
+UNKNOWN = ("모델 미표기", "모델 미상", "확인 필요", "확인필요", "라벨 없음")
+
+
+def parse_xlsx(raw: bytes):
+    """'통합재고' 시트(서버·워크스테이션 + CPU 낱개)를 읽는다. 출처·묶음·비고·가격근거는 직원용 메모로만 저장."""
+    import io, openpyxl
+    wb = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
+    ws = wb["통합재고"] if "통합재고" in wb.sheetnames else wb.worksheets[0]
+    out, seen, cat = [], {}, "server"
+    cols = None
+    for r in ws.iter_rows(values_only=True):
+        if r and r[0] == "No":
+            cols = {str(h): i for i, h in enumerate(r) if h}
+            continue
+        if r and isinstance(r[0], str) and r[0].strip() == "CPU 낱개":
+            cat = "cpu"
+            continue
+        if not cols or not r or not isinstance(r[0], int):
+            continue
+        g = lambda k: (r[cols[k]] if k in cols and cols[k] < len(r) else None)
+        brand, model, cpu = (str(g("제조사") or "").strip(), str(g("모델") or "").strip(), str(g("CPU") or "").strip())
+        n = g("CPU 수")
+        price = g("판매가(원/대)")
+        price = int(price) if isinstance(price, (int, float)) else None   # '문의' 등은 가격 없음
+        qty = int(g("수량")) if isinstance(g("수량"), (int, float)) else 0
+        memo = " | ".join(x for x in [f"출처 {g('출처')}" if g("출처") else "", f"묶음 {g('묶음')}" if g("묶음") else "",
+                                      str(g("비고") or ""), f"가격근거 {g('가격근거')}" if g("가격근거") else ""] if x)
+        if cat == "cpu":
+            it = dict(category="cpu", title_ko=model, title_en=model, title_zh=model, specs={"series": "Xeon", "model": model},
+                      qty=qty, price=price, note="", status="published" if price else "draft", internal=memo)
+        else:
+            cpu_disp = "" if cpu in ("", "라벨 없음", "None") else cpu
+            if cpu_disp and isinstance(n, int):
+                cpu_disp = f"{cpu_disp} * {n}cpu"
+            title = f"{brand} {model}" + (f" ({cpu_disp})" if cpu_disp else "")
+            vague = re.search(r"미표기|가림|확인 ?필요|미상|라벨 없음", model + cpu)
+            defect = re.search(r"부팅|하자|소음|옆판|고장", str(g("비고") or ""))
+            unknown = bool(vague or defect) or brand == "확인필요"
+            specs = {"brand": brand if brand != "확인필요" else "", "model": model, "form": str(g("구분") or ""), "cpu": cpu_disp}
+            it = dict(category="server", title_ko=title, title_en=title, title_zh=title,
+                      specs={k: v for k, v in specs.items() if v}, qty=qty, price=price, note="",
+                      status="draft" if (unknown or (price is None and "문의" not in str(g("판매가(원/대)") or ""))) else "published",
+                      internal=memo)
+        k = (it["category"], it["title_ko"])
+        if k in seen:                       # 같은 이름이 두 번 나오면 수량 합산(가격이 다르면 이름 구분)
+            prev = seen[k]
+            if prev["price"] == it["price"]:
+                prev["qty"] += it["qty"]
+                prev["internal"] += " + " + it["internal"]
+                continue
+            it["title_ko"] = it["title_en"] = it["title_zh"] = it["title_ko"] + " (2)"
+        seen[k] = it
+        out.append(it)
+    return out
+
+
+def parse_file(name: str, raw: bytes):
+    if raw[:2] == b"PK" or name.lower().endswith((".xlsx", ".xlsm")):
+        items = parse_xlsx(raw)
+        return ("엑셀 서버 통합 재고" if items else None), items
+    try:
+        src = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        src = raw.decode("cp949", errors="replace")
+    return parse(src)

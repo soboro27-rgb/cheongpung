@@ -8,3 +8,5 @@ itsdangerous
 pillow
 psycopg[binary]>=3.1
 httpx
+
+openpyxl

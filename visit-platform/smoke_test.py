@@ -72,4 +72,9 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
             assert "갱신 135건" in r.text or rnd == 1
             assert "인식하지 못한 형식" in r.text   # 시세비교는 거부
         assert "매입" not in buyer.get("/").text
+        xl = os.path.join(d, "서버재고_통합_20261228.xlsx")
+        if os.path.exists(xl):
+            r = ok(staff.post("/staff/import", files=[("files", (os.path.basename(xl), open(xl, "rb"), "application/octet-stream"))]))
+            assert "엑셀 서버 통합 재고" in r.text and "작성중" in r.text, r.text[-500:]
+            assert "가격근거" not in buyer.get("/").text and "B동" not in buyer.get("/").text
     print("SMOKE OK")
