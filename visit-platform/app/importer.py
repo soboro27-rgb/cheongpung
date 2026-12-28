@@ -41,6 +41,7 @@ def parse_list(src: str):
     parts = re.split(r"<h2>(.*?)</h2>", src)
     for i in range(1, len(parts), 2):
         head, body = _txt(parts[i]), parts[i + 1]
+        body = body.split("서버본체 판매 리스트")[0]
         cat = "memory" if "메모리" in head else "cpu" if "CPU" in head else "gpu" if "그래픽" in head else None
         if not cat:
             continue
@@ -49,7 +50,7 @@ def parse_list(src: str):
             if len(tds) == 1:
                 group = _txt(tds[0])
                 continue
-            if len(tds) < 3 or "규격" in _txt(tds[0]):
+            if len(tds) != 3 or "규격" in _txt(tds[0]):
                 continue
             name, qty_s, price_s = _txt(tds[0]), _txt(tds[1]), _txt(tds[2])
             has_qty = _num(qty_s) is not None
@@ -86,18 +87,28 @@ def parse_list(src: str):
 
 def _split_small(td):
     sm = re.search(r"<small>(.*?)</small>", td, re.S)
-    return _txt(re.sub(r"<small>.*?</small>", "", td, flags=re.S)), (_txt(sm.group(1)) if sm else "")
+    if sm:
+        return _txt(re.sub(r"<small>.*?</small>", "", td, flags=re.S)), _txt(sm.group(1))
+    parts = re.split(r"<br\s*/?>", td, maxsplit=1)
+    a, b = (parts + [""])[:2]
+    return _txt(a), _txt(b)
 
 
 def parse_servers(src: str):
     out = []
-    for sec in re.split(r"<section", src)[1:]:
-        hm = re.search(r"<h2>(.*?)<span", sec, re.S)
-        if not hm:
-            continue
-        brand = (_txt(hm.group(1)).split("·")[0].split() or [""])[0]
+    secs = []
+    if "<section" in src:
+        for sec in re.split(r"<section", src)[1:]:
+            hm = re.search(r"<h2>(.*?)<span", sec, re.S)
+            if hm:
+                secs.append(((_txt(hm.group(1)).split("·")[0].split() or [""])[0], sec))
+    if "서버본체 판매 리스트" in src and "■" in src:
+        tail = src.split("서버본체 판매 리스트", 1)[1]
+        for sec in tail.split("■")[1:]:
+            secs.append(((_txt(sec.split("</strong>")[0]).split("·")[0].split() or [""])[0], sec))
+    for brand, sec in secs:
         for tds in _rows(sec):
-            if len(tds) < 5 or "모델" in _txt(tds[0]):
+            if len(tds) != 5 or "모델" in _txt(tds[0]):
                 continue
             model, form = _split_small(tds[0])
             cpu, sock = _split_small(tds[1])
@@ -118,8 +129,11 @@ def parse_servers(src: str):
 
 
 def parse(src: str):
-    if "<section" in src and "대당가" in src:
-        return "서버 본체", parse_servers(src)
+    items, labels = [], []
     if "<h2>[" in src:
-        return "메모리·CPU·그래픽카드", parse_list(src)
-    return None, []
+        items += parse_list(src); labels.append("메모리·CPU·그래픽카드")
+    if "대당가" in src:
+        sv = parse_servers(src)
+        if sv:
+            items += sv; labels.append("서버 본체")
+    return (" + ".join(labels) or None), items
