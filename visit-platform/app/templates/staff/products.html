@@ -3,7 +3,7 @@
 <p><a href="/staff">← 목록</a></p><h1>상품 관리</h1>
 <div class="chips"><a class="chip {{ 'on' if not cat }}" href="/staff/products">전체</a>
 {% for c in ['server','memory','cpu','gpu'] %}<a class="chip {{ 'on' if cat==c }}" href="/staff/products?cat={{ c }}">{{ tr('cat_'+c,'ko') }}</a>{% endfor %}
-<a class="btn sm teal" href="/staff/products/new?cat={{ cat or 'memory' }}">+ 입고 등록</a></div>
+<a class="btn sm teal" href="/staff/products/new?cat={{ cat or 'memory' }}">+ 입고 등록</a> <a class="btn sm" href="/staff/import">판매 리스트 불러오기</a></div>
 <table><tr><th></th><th>이름</th><th class="n">재고</th><th class="n">판매가</th><th>상태</th></tr>
 {% for p in items %}<tr><td>{% if p.photos %}<img class="thumb" src="/img/{{ p.photos[0].id }}?t=1">{% endif %}</td>
 <td><a href="/staff/products/{{ p.id }}">{{ p.title_ko }}</a></td><td class="n">{{ p.qty|won }}</td><td class="n">{{ p.price|won if p.price is not none else '문의' }}</td>
