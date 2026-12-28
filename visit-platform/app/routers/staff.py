@@ -1,11 +1,12 @@
-import re
+import re, secrets
+from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request, Form, UploadFile, File
 from fastapi.responses import RedirectResponse, JSONResponse
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import User, Product, Photo, Thread, Message, now, CATEGORIES
-from ..auth import require_staff
+from ..models import User, LANGS, Product, Photo, Thread, Message, now, CATEGORIES
+from ..auth import require_staff, hash_pw, make_invite_token
 from ..web import render, flash, make_photo
 from ..i18n import SPEC_FIELDS, tr
 from ..translate import translate, spec_from_photo
@@ -110,6 +111,78 @@ def users(request: Request, db: Session = Depends(get_db)):
     rows = db.scalars(select(User).where(User.role == "buyer").order_by(User.status.desc(), User.id.desc())).all()
     notices = {r.id: f"[{config.SITE_NAME}] {tr('msg_approved', r.lang)}\n{config.SITE_URL}/login" for r in rows if r.status == "approved"}
     return render(request, "staff/users.html", u, rows=rows, notices=notices)
+
+
+_PW_CHARS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"   # 헷갈리는 글자(l,1,O,0) 제외
+_INVITE = {
+    "ko": ("{site} 접속 안내입니다.", "아래 링크를 누르면 바로 로그인됩니다. (14일 안에 사용)", "다음부터는 아래 아이디와 비밀번호로 로그인하세요.", "아이디", "비밀번호", "로그인 페이지"),
+    "en": ("Access to {site}.", "Tap the link below to log in directly (valid for 14 days).", "Next time, log in here with this ID and password.", "ID", "Password", "Login page"),
+    "zh": ("{site} 访问信息。", "点击下方链接即可直接登录(14天内有效)。", "之后请使用以下账号和密码登录。", "账号", "密码", "登录页面"),
+}
+
+
+def _phone_digits(raw: str) -> str:
+    d = re.sub(r"\D", "", raw or "")
+    return "82" + d[1:] if d.startswith("0") else d      # 010… → 8210…
+
+
+def invite_context(u: User, password: str, phone: str = "") -> dict:
+    """고객에게 보낼 접속 안내문(고객 언어) + 문자·왓츠앱·메일 앱으로 바로 여는 링크."""
+    a, b, c, idl, pwl, lg = _INVITE.get(u.lang, _INVITE["ko"])
+    magic = f"{config.SITE_URL}/invite/{make_invite_token(u.id)}"
+    text = "\n".join([a.format(site=config.SITE_NAME), b, magic, "", c, f"{lg}: {config.SITE_URL}/login",
+                      f"{idl}: {u.email}", f"{pwl}: {password}"])
+    d = _phone_digits(phone)
+    return dict(u=u, password=password, text=text, magic=magic, phone=phone,
+                sms=f"sms:{('+' + d)}?&body={quote(text)}" if d else "",
+                wa=(f"https://wa.me/{d}?text={quote(text)}" if d else f"https://wa.me/?text={quote(text)}"),
+                mail=f"mailto:{u.email}?subject={quote(a.format(site=config.SITE_NAME))}&body={quote(text)}")
+
+
+@router.get("/users/new")
+def user_new_form(request: Request, db: Session = Depends(get_db)):
+    u = require_staff(request, db)
+    return render(request, "staff/user_new.html", u, err=None, form={})
+
+
+@router.post("/users/new")
+async def user_new(request: Request, db: Session = Depends(get_db)):
+    st = require_staff(request, db)
+    f = await request.form()
+    email = (f.get("email") or "").strip().lower()
+    company = (f.get("company") or "").strip()
+    form = dict(email=email, company=company, country=(f.get("country") or "").strip(),
+                lang=f.get("lang") if f.get("lang") in LANGS else "ko", phone=(f.get("phone") or "").strip())
+    pw = (f.get("password") or "").strip()
+    err = None
+    if "@" not in email or not company:
+        err = "이메일(아이디)과 회사명을 입력해 주세요."
+    elif pw and len(pw) < 8:
+        err = "비밀번호는 8자 이상이어야 합니다. 비워 두면 자동으로 만들어 드립니다."
+    elif db.scalar(select(User).where(User.email == email)):
+        err = "이미 등록된 이메일입니다. 가입 승인 화면에서 '접속 안내 만들기'를 쓰세요."
+    if err:
+        return render(request, "staff/user_new.html", st, err=err, form=form)
+    pw = pw or "".join(secrets.choice(_PW_CHARS) for _ in range(10))
+    u = User(email=email, pw_hash=hash_pw(pw), company=company[:200], country=form["country"][:100],
+             lang=form["lang"], status="approved")
+    db.add(u)
+    db.commit()
+    return render(request, "staff/invite.html", st, **invite_context(u, pw, form["phone"]), created=True)
+
+
+@router.post("/users/{uid}/invite")
+async def user_invite(uid: int, request: Request, db: Session = Depends(get_db)):
+    """기존 고객에게 새 비밀번호를 발급하고 접속 안내문을 다시 만든다."""
+    st = require_staff(request, db)
+    u = db.get(User, uid)
+    if not u or u.role != "buyer":
+        return RedirectResponse("/staff/users", 303)
+    f = await request.form()
+    pw = "".join(secrets.choice(_PW_CHARS) for _ in range(10))
+    u.pw_hash, u.status = hash_pw(pw), "approved"
+    db.commit()
+    return render(request, "staff/invite.html", st, **invite_context(u, pw, f.get("phone") or ""), created=False)
 
 
 @router.post("/users/{uid}/{action}")

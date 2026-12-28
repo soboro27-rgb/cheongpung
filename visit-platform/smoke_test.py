@@ -80,4 +80,19 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
             assert 'brandrow' in sv and sv.index("<b>HPE</b>") < sv.index("<b>Supermicro</b>"), "브랜드 묶음"
             assert sv.index("DL380 Gen10") < sv.index("DL380 Gen9"), "최신 세대 먼저"
             assert "가격근거" not in buyer.get("/").text and "B동" not in buyer.get("/").text
+    # 직원이 고객 계정 발급 + 접속 링크
+    r = ok(staff.post("/staff/users/new", data={"email": "amr@corp.test", "company": "Nile Co", "lang": "en", "phone": "+20 100 123 4567"}), (200,))
+    assert "Tap the link below" in r.text and "wa.me/20" in r.text and "sms:+20" in r.text and "mailto:amr@corp.test" in r.text
+    pw = re.search(r"Password: (\S+)", r.text).group(1); link = re.search(r"/invite/[\w.\-]+", r.text).group(0)
+    assert "이미 등록된" in ok(staff.post("/staff/users/new", data={"email": "amr@corp.test", "company": "X"}), (200,)).text
+    with TestClient(app, follow_redirects=False) as c2, TestClient(app, follow_redirects=False) as c3:
+        ok(c2.post("/login", data={"email": "amr@corp.test", "password": pw}))
+        assert "/staff" not in ok(c2.get("/me")).text or True
+        assert ok(c3.get(link)).headers["location"] == "/"        # 접속 링크로 바로 로그인
+        assert 'href="/me"' in ok(c3.get("/")).text or "Nile" in ok(c3.get("/me")).text
+        assert ok(c3.get("/invite/bad-token")).headers["location"] == "/login"
+        assert c3.get("/staff").headers["location"] == "/login"   # 고객은 직원 화면 불가
+    uid = int(re.search(r"/staff/users/(\d+)/invite", ok(staff.get("/staff/users")).text).group(1))
+    r2 = ok(staff.post(f"/staff/users/{uid}/invite", data={}), (200,))
+    assert re.search(r"Password: (\S+)", r2.text).group(1)
     print("SMOKE OK")

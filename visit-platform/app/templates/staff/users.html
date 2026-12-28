@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block body %}
-<p><a href="/staff">← 목록</a></p><h1>가입 승인</h1>
+<p><a href="/staff">← 목록</a></p><h1>가입 승인</h1><p><a class="btn teal" href="/staff/users/new">+ 고객 계정 만들기</a></p>
 <table><tr><th>회사</th><th>국가</th><th>이메일</th><th>언어</th><th>상태</th><th></th></tr>
 {% for r in rows %}<tr><td>{{ r.company }}</td><td>{{ r.country }}</td><td>{{ r.email }}</td><td>{{ r.lang }}</td>
 <td><span class="pill {{ 'ok' if r.status=='approved' else ('bad' if r.status=='rejected' else 'wait') }}">{{ {'pending':'대기','approved':'승인','rejected':'거절'}[r.status] }}</span></td>
-<td>{% if r.id in notices %}<textarea id="n{{ r.id }}" readonly style="display:none">{{ notices[r.id] }}</textarea><button type="button" class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById('n{{ r.id }}').value);this.textContent='복사됨'">안내 복사</button> {% endif %}<form method="post" style="display:inline" action="/staff/users/{{ r.id }}/approve"><button class="btn sm teal">승인</button></form>
+<td>{% if r.id in notices %}<textarea id="n{{ r.id }}" readonly style="display:none">{{ notices[r.id] }}</textarea><button type="button" class="btn sm" onclick="navigator.clipboard.writeText(document.getElementById('n{{ r.id }}').value);this.textContent='복사됨'">안내 복사</button> {% endif %}<form method="post" style="display:inline" action="/staff/users/{{ r.id }}/invite" onsubmit="return confirm(&quot;새 비밀번호를 발급하고 접속 안내문을 만듭니다. 기존 비밀번호는 쓸 수 없게 됩니다.&quot;)"><button class="btn sm">접속 안내 만들기</button></form> <form method="post" style="display:inline" action="/staff/users/{{ r.id }}/approve"><button class="btn sm teal">승인</button></form>
 <form method="post" style="display:inline" action="/staff/users/{{ r.id }}/reject"><button class="btn sm bad">거절</button></form></td></tr>{% endfor %}</table>
 {% endblock %}

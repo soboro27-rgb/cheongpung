@@ -5,7 +5,7 @@ from sqlalchemy import select, or_, func
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import User, Product, Wish, Thread, Photo, LANGS, CATEGORIES
-from ..auth import current_user, hash_pw, check_pw
+from ..auth import current_user, hash_pw, check_pw, read_invite_token
 from ..web import render, flash
 from .. import config
 from ..ranking import sort_servers
@@ -107,6 +107,20 @@ def login(request: Request, email: str = Form(...), password: str = Form(...), d
     if nxt and nxt.startswith("/") and not nxt.startswith("//") and u.role != "staff":
         return RedirectResponse(nxt, 303)
     return RedirectResponse("/staff" if u.role == "staff" else "/", 303)
+
+
+@router.get("/invite/{token}")
+def invite_login(token: str, request: Request, db: Session = Depends(get_db)):
+    """직원이 보낸 접속 링크. 14일 안에 누르면 바로 로그인."""
+    uid = read_invite_token(token)
+    u = db.get(User, uid) if uid else None
+    if not u or u.role != "buyer" or u.status != "approved":
+        return RedirectResponse("/login", 303)
+    request.session.clear()
+    request.session["uid"] = u.id
+    resp = RedirectResponse("/", 303)
+    resp.set_cookie("lang", u.lang, max_age=3600 * 24 * 365, samesite="lax")
+    return resp
 
 
 @router.get("/logout")
