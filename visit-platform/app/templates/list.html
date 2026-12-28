@@ -13,7 +13,9 @@
 {% if items %}
 <table>
 <tr><th style="width:56px"></th><th>{{ t('col_item') }}</th><th class="n">{{ t('col_stock') }}</th><th class="n">{{ t('col_price') }}</th><th></th></tr>
+{% set ns = namespace(b='') %}
 {% for p in items %}
+{% if grouped and p._brand != ns.b %}{% set ns.b = p._brand %}<tr class="brandrow"><td colspan="5"><b>{{ p._brand }}</b></td></tr>{% endif %}
 <tr>
   <td>{% if p.photos %}<img class="thumb" src="/img/{{ p.photos[0].id }}?t=1" alt="">{% else %}<div class="thumb"></div>{% endif %}</td>
   <td><a href="/p/{{ p.id }}">{{ p.title(lang) }}</a>

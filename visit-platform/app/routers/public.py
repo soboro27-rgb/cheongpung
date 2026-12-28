@@ -8,6 +8,7 @@ from ..models import User, Product, Wish, Thread, Photo, LANGS, CATEGORIES
 from ..auth import current_user, hash_pw, check_pw
 from ..web import render, flash
 from .. import config
+from ..ranking import sort_servers
 
 router = APIRouter()
 VISIBLE = ("published", "negotiating", "agreed")
@@ -24,11 +25,16 @@ def home(request: Request, cat: str = "", q: str = "", page: int = 1, db: Sessio
     if terms:
         stmt = stmt.where(or_(*[Product.search.like(f"%{x}%") for x in terms]))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
-    items = db.scalars(stmt.order_by(Product.category, Product.title_ko).limit(PAGE).offset((max(page, 1) - 1) * PAGE)).all()
+    grouped = cat == "server"
+    if grouped:   # 서버 본체: 브랜드별 묶음 + 최신 세대 먼저 (종류가 적어서 전부 읽어 정렬)
+        items = sort_servers(db.scalars(stmt).all())
+        items = items[(max(page, 1) - 1) * PAGE:(max(page, 1)) * PAGE]
+    else:
+        items = db.scalars(stmt.order_by(Product.category, Product.title_ko).limit(PAGE).offset((max(page, 1) - 1) * PAGE)).all()
     offered = set()
     if user:
         offered = set(db.scalars(select(Thread.product_id).where(Thread.buyer_id == user.id, Thread.kind == "offer")))
-    return render(request, "list.html", user, items=items, cat=cat, q=q, page=page, total=total, pages=(total + PAGE - 1) // PAGE, offered=offered)
+    return render(request, "list.html", user, items=items, cat=cat, q=q, page=page, total=total, pages=(total + PAGE - 1) // PAGE, offered=offered, grouped=grouped)
 
 
 @router.get("/p/{pid}")

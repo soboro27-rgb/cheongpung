@@ -76,5 +76,8 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
         if os.path.exists(xl):
             r = ok(staff.post("/staff/import", files=[("files", (os.path.basename(xl), open(xl, "rb"), "application/octet-stream"))]))
             assert "엑셀 서버 통합 재고" in r.text and "작성중" in r.text, r.text[-500:]
+            sv = buyer.get("/?cat=server").text
+            assert 'brandrow' in sv and sv.index("<b>HPE</b>") < sv.index("<b>Supermicro</b>"), "브랜드 묶음"
+            assert sv.index("DL380 Gen10") < sv.index("DL380 Gen9"), "최신 세대 먼저"
             assert "가격근거" not in buyer.get("/").text and "B동" not in buyer.get("/").text
     print("SMOKE OK")
