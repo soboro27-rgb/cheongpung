@@ -47,3 +47,29 @@ def sort_servers(items):
     for p in items:
         top[p._brand] = max(top.get(p._brand, 0), p._gen)
     return sorted(items, key=lambda p: (-top[p._brand], p._brand, -p._gen, -(p.price or 0), p.title_ko))
+
+
+# ---------- 서버 메모리: 삼성 · 하이닉스 · 마이크론 · 기타 ----------
+MEM_BRANDS = ["삼성", "하이닉스", "마이크론", "기타"]
+_MEM_ALIAS = {"삼성": "삼성", "samsung": "삼성", "하이닉스": "하이닉스", "sk하이닉스": "하이닉스", "hynix": "하이닉스",
+              "sk hynix": "하이닉스", "skhynix": "하이닉스", "마이크론": "마이크론", "micron": "마이크론"}
+
+
+def mem_brand_of(p) -> str:
+    b = ((p.specs or {}).get("brand") or (p.title_ko.split() or [""])[0]).strip().lower()
+    return _MEM_ALIAS.get(b, "기타")
+
+
+def _first_int(s) -> int:
+    m = re.search(r"\d+", str(s or ""))
+    return int(m.group(0)) if m else 0
+
+
+def sort_memory(items):
+    """브랜드(삼성→하이닉스→마이크론→기타) 안에서 DDR 세대 높은 순 → 용량 큰 순 → 속도 빠른 순."""
+    for p in items:
+        s = p.specs or {}
+        p._brand = mem_brand_of(p)
+        p._key = (MEM_BRANDS.index(p._brand), -_first_int(s.get("gen")), -_first_int(s.get("size")),
+                  -_first_int(s.get("speed")), p.title_ko)
+    return sorted(items, key=lambda p: p._key)

@@ -79,6 +79,9 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
             sv = buyer.get("/?cat=server").text
             assert 'brandrow' in sv and sv.index("<b>HPE</b>") < sv.index("<b>Supermicro</b>"), "브랜드 묶음"
             assert sv.index("DL380 Gen10") < sv.index("DL380 Gen9"), "최신 세대 먼저"
+            mm = buyer.get("/?cat=memory").text
+            assert mm.index("<b>삼성</b>") < mm.index("<b>하이닉스</b>") < mm.index("<b>마이크론</b>") < mm.index("<b>기타</b>"), "메모리 브랜드"
+            assert mm.index("D5 64G 6400") < mm.index("D4 64G 25600"), "메모리 세대순"
             assert "가격근거" not in buyer.get("/").text and "B동" not in buyer.get("/").text
     # 직원이 고객 계정 발급 + 접속 링크
     r = ok(staff.post("/staff/users/new", data={"email": "amr@corp.test", "company": "Nile Co", "lang": "en", "phone": "+20 100 123 4567"}), (200,))
