@@ -2,7 +2,7 @@ import re, secrets
 from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request, Form, UploadFile, File
 from fastapi.responses import RedirectResponse, JSONResponse
-from sqlalchemy import select, func
+from sqlalchemy import select, func, and_
 from sqlalchemy.orm import Session
 from ..database import get_db
 from ..models import User, LANGS, Product, Photo, Thread, ThreadPhoto, Message, now, CATEGORIES
@@ -15,6 +15,7 @@ from ..importer import parse_file
 from .buyer import _add_message
 
 router = APIRouter(prefix="/staff")
+STATUSES = ("draft", "published", "negotiating", "agreed", "soldout", "sold", "hidden")
 HANGUL = re.compile(r"[가-힣]")
 
 
@@ -245,12 +246,32 @@ def user_action(uid: int, action: str, request: Request, db: Session = Depends(g
 
 # ---------- 상품 ----------
 @router.get("/products")
-def products(request: Request, cat: str = "", db: Session = Depends(get_db)):
+def products(request: Request, cat: str = "", q: str = "", db: Session = Depends(get_db)):
     u = require_staff(request, db)
     stmt = select(Product).order_by(Product.updated_at.desc())
     if cat in CATEGORIES:
         stmt = stmt.where(Product.category == cat)
-    return render(request, "staff/products.html", u, items=db.scalars(stmt.limit(500)).all(), cat=cat)
+    terms = [x.lower() for x in re.split(r"[\s,]+", q.strip()) if x]
+    if terms:
+        stmt = stmt.where(and_(*[Product.search.like(f"%{x}%") for x in terms]))
+    return render(request, "staff/products.html", u, items=db.scalars(stmt.limit(500)).all(), cat=cat, q=q)
+
+
+@router.post("/products/bulk-status")
+def products_bulk(request: Request, q: str = Form(...), cat: str = Form(""), status: str = Form(...), db: Session = Depends(get_db)):
+    """검색된 상품 전부의 상태를 한 번에 바꾼다 (예: 'dl380 gen10' → 품절 표시)."""
+    require_staff(request, db)
+    terms = [x.lower() for x in re.split(r"[\s,]+", q.strip()) if x]
+    if terms and status in STATUSES:
+        stmt = select(Product).where(and_(*[Product.search.like(f"%{x}%") for x in terms]))
+        if cat in CATEGORIES:
+            stmt = stmt.where(Product.category == cat)
+        for p in db.scalars(stmt.limit(500)).all():
+            p.status = status
+            if status == "soldout":
+                p.qty, p.price = 0, None
+        db.commit()
+    return RedirectResponse(f"/staff/products?cat={cat}&q={quote(q)}", 303)
 
 
 @router.get("/products/new")
@@ -306,7 +327,9 @@ async def product_save(request: Request, db: Session = Depends(get_db)):
     price = (f.get("price") or "").replace(",", "").strip()
     p.price = int(price) if price.isdigit() else None
     st = f.get("status")
-    p.status = st if st in ("draft", "published", "negotiating", "agreed", "sold", "hidden") else "draft"
+    p.status = st if st in STATUSES else "draft"
+    if p.status == "soldout":
+        p.qty, p.price = 0, None
     if not p.id or old_title != p.title_ko or old_note != p.note_ko or not p.title_en:
         await _tr_product(p)
     p.search = " ".join([p.title_ko, p.title_en, p.title_zh, *specs.values(), p.note_ko]).lower()
@@ -335,8 +358,10 @@ async def product_save(request: Request, db: Session = Depends(get_db)):
 def product_status(pid: int, request: Request, status: str = Form(...), db: Session = Depends(get_db)):
     require_staff(request, db)
     p = db.get(Product, pid)
-    if p and status in ("draft", "published", "negotiating", "agreed", "sold", "hidden"):
+    if p and status in STATUSES:
         p.status = status
+        if status == "soldout":
+            p.qty, p.price = 0, None
         db.commit()
     return RedirectResponse(request.headers.get("referer") or "/staff/products", 303)
 

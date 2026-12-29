@@ -72,6 +72,12 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
     with TestClient(app, follow_redirects=False) as anon:
         assert anon.get(f"/tphoto/{phid}").status_code == 404
     assert "Answered" in tp
+    # 품절 표시: 취소선 + 가격 삭제, 제안 불가
+    ok(staff.post("/staff/products/bulk-status", data={"q": re.search(r"<title>(.*?)</title>", ok(buyer.get(f"/p/{pid}")).text).group(1).split(" — ")[0].split()[0], "cat": "", "status": "soldout"}))
+    lst = ok(buyer.get("/")).text
+    assert "<s>" in lst and f"/p/{pid}" in lst
+    r = ok(buyer.post(f"/p/{pid}/thread", data={"kind": "offer", "unit_price": "1", "qty": "1"}))
+    assert "btn_offer" not in ok(buyer.get(f"/p/{pid}")).text
     pid1 = int(re.findall(r'/p/(\d+)', home)[0])
     im = ok(buyer.get(re.search(r'/img/(\d+)\?t=1', home).group(0)))
     assert im.headers["content-type"] == "image/jpeg" and len(im.content) < 30000

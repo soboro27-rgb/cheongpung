@@ -7,16 +7,16 @@
     {% for ph in p.photos %}<img src="/img/{{ ph.id }}" alt="">{% else %}<div class="ph">{{ t('photo') }}</div>{% endfor %}
   </div>
   <div>
-    <h1>{{ p.title(lang) }}</h1>
-    {% if p.status=='agreed' %}<span class="pill gray">{{ t('badge_agreed') }}</span>{% elif p.status=='negotiating' %}<span class="pill wait">{{ t('badge_negotiating') }}</span>{% endif %}
-    <div class="price">{% if p.price is not none %}₩{{ p.price|won }}{% else %}{{ t('price_inquiry') }}{% endif %}
-      <span style="font-size:12px;font-weight:400;color:var(--tx2)">{{ t('vat_excl') }} · {{ t('col_stock') }} {{ p.qty|won }}{{ t('pcs') }}</span></div>
-    <div class="actions">
+    <h1>{% if p.status=='soldout' %}<s>{{ p.title(lang) }}</s>{% else %}{{ p.title(lang) }}{% endif %}</h1>
+    {% if p.status=='soldout' %}<span class="pill gray">{{ t('badge_soldout') }}</span>{% elif p.status=='agreed' %}<span class="pill gray">{{ t('badge_agreed') }}</span>{% elif p.status=='negotiating' %}<span class="pill wait">{{ t('badge_negotiating') }}</span>{% endif %}
+    {% if p.status!='soldout' %}<div class="price">{% if p.price is not none %}₩{{ p.price|won }}{% else %}{{ t('price_inquiry') }}{% endif %}
+      <span style="font-size:12px;font-weight:400;color:var(--tx2)">{{ t('vat_excl') }} · {{ t('col_stock') }} {{ p.qty|won }}{{ t('pcs') }}</span></div>{% endif %}
+    {% if p.status!='soldout' %}<div class="actions">
       <form method="post" action="/p/{{ p.id }}/wish"><button class="btn">{{ t('btn_wished') if wished else t('btn_wish') }}</button></form>
       {% if p.price is not none %}<button class="btn pri" onclick="document.getElementById('dOffer').showModal()">{{ t('btn_offer') }}</button>{% endif %}
       <button class="btn" onclick="document.getElementById('dPhoto').showModal()">{{ t('btn_photo') }}</button>
       <button class="btn" onclick="document.getElementById('dInq').showModal()">{{ t('btn_inquiry') }}</button>
-    </div>
+    </div>{% endif %}
     <h2>{{ t('spec') }}</h2>
     <table class="spec">
       {% for k, v in p.specs.items() %}<tr><td>{{ spec_label(p.category, k, lang) }}</td><td>{{ v }}</td></tr>{% endfor %}

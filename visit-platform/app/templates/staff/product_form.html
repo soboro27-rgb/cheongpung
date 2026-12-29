@@ -20,7 +20,7 @@
   <div><label>판매가 (원, VAT 별도 · 비우면 「가격문의」)</label><input name="price" inputmode="numeric" value="{{ p.price if p and p.price is not none else '' }}"></div></div>
   <label>고객에게 보이는 비고 (한국어로 쓰면 영어·중국어 자동 번역)</label><textarea name="note_ko">{{ p.note_ko if p else '' }}</textarea>
   <label>상태</label>
-  <select name="status">{% for s,l in [('draft','작성중 (비공개)'),('published','게시중'),('negotiating','협의중'),('agreed','거래합의'),('sold','판매완료'),('hidden','숨김')] %}<option value="{{ s }}" {{ 'selected' if (p and p.status==s) or (not p and s=='published') }}>{{ l }}</option>{% endfor %}</select>
+  <select name="status">{% for s,l in [('draft','작성중 (비공개)'),('published','게시중'),('negotiating','협의중'),('agreed','거래합의'),('soldout','품절 표시(취소선)'),('sold','판매완료(숨김)'),('hidden','숨김')] %}<option value="{{ s }}" {{ 'selected' if (p and p.status==s) or (not p and s=='published') }}>{{ l }}</option>{% endfor %}</select>
   <label>내부 메모 (직원 전용 · 고객에게 절대 안 보임)</label>
   <div class="internal"><textarea name="internal_note">{{ p.internal_note if p else '' }}</textarea></div>
   <p><button class="btn pri">저장</button></p>

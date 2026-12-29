@@ -16,14 +16,15 @@
 {% set ns = namespace(b='') %}
 {% for p in items %}
 {% if grouped and p._brand != ns.b %}{% set ns.b = p._brand %}<tr class="brandrow"><td colspan="5"><b>{{ p._brand }}</b></td></tr>{% endif %}
-<tr>
+<tr class="{{ 'soldrow' if p.status=='soldout' }}">
   <td>{% if p.photos %}<img class="thumb" src="/img/{{ p.photos[0].id }}?t=1" alt="">{% else %}<div class="thumb"></div>{% endif %}</td>
-  <td><a href="/p/{{ p.id }}">{{ p.title(lang) }}</a>
+  <td><a href="/p/{{ p.id }}">{% if p.status=='soldout' %}<s>{{ p.title(lang) }}</s>{% else %}{{ p.title(lang) }}{% endif %}</a>
+    {% if p.status=='soldout' %}<span class="pill gray">{{ t('badge_soldout') }}</span>{% endif %}
     {% if p.status=='agreed' %}<span class="pill gray">{{ t('badge_agreed') }}</span>{% elif p.status=='negotiating' %}<span class="pill wait">{{ t('badge_negotiating') }}</span>{% endif %}
     {% if p.id in offered %}<span class="pill ai">{{ t('badge_offered') }}</span>{% endif %}</td>
-  <td class="n">{{ p.qty|won }}</td>
-  <td class="n">{% if p.price is not none %}{{ p.price|won }}{% else %}<span style="color:var(--tx2)">{{ t('price_inquiry') }}</span>{% endif %}</td>
-  <td><a class="btn sm" href="/p/{{ p.id }}">{{ t('btn_offer') if p.price is not none else t('btn_inquiry') }}</a></td>
+  <td class="n">{% if p.status!='soldout' %}{{ p.qty|won }}{% endif %}</td>
+  <td class="n">{% if p.status=='soldout' %}{% elif p.price is not none %}{{ p.price|won }}{% else %}<span style="color:var(--tx2)">{{ t('price_inquiry') }}</span>{% endif %}</td>
+  <td>{% if p.status!='soldout' %}<a class="btn sm" href="/p/{{ p.id }}">{{ t('btn_offer') if p.price is not none else t('btn_inquiry') }}</a>{% endif %}</td>
 </tr>
 {% endfor %}
 </table>

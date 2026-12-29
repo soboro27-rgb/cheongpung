@@ -22,6 +22,7 @@ _T = {
  "pcs": ("개", "pcs", "件"),
  "no_items": ("조건에 맞는 상품이 없습니다.", "No matching products.", "没有符合条件的商品。"),
  "badge_negotiating": ("협의중", "In talks", "洽谈中"),
+ "badge_soldout": ("품절", "Sold out", "已售罄"),
  "badge_agreed": ("예약됨", "Reserved", "已预订"),
  "badge_offered": ("제안중", "Offer sent", "已报价"),
  "btn_wish": ("♡ 찜", "♡ Save", "♡ 收藏"),

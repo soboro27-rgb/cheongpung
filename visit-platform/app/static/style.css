@@ -91,3 +91,5 @@ img{max-width:100%;height:auto}
   table.plist tr.brandrow td::before{content:none}
   .thumb{width:52px;height:52px}
 }
+
+tr.soldrow td{color:#94A3B8}tr.soldrow a{color:#94A3B8}tr.soldrow .thumb,tr.soldrow img{opacity:.5}

@@ -4,9 +4,14 @@
 <div class="chips"><a class="chip {{ 'on' if not cat }}" href="/staff/products">전체</a>
 {% for c in ['server','memory','cpu','gpu'] %}<a class="chip {{ 'on' if cat==c }}" href="/staff/products?cat={{ c }}">{{ tr('cat_'+c,'ko') }}</a>{% endfor %}
 <a class="btn sm teal" href="/staff/products/new?cat={{ cat or 'memory' }}">+ 입고 등록</a> <a class="btn sm" href="/staff/import">판매 리스트 불러오기</a></div>
+<form method="get" class="row" style="margin:8px 0"><input type="hidden" name="cat" value="{{ cat }}"><input name="q" value="{{ q }}" placeholder="검색 (예: dl380 gen10)" style="flex:3"><button class="btn" style="flex:0 0 auto">검색</button></form>
+{% if q and items %}<form method="post" action="/staff/products/bulk-status" class="card" style="margin:8px 0" onsubmit="return confirm('검색된 {{ items|length }}개 상품의 상태를 한 번에 바꿉니다. 진행할까요?')">
+  <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="cat" value="{{ cat }}">
+  검색된 {{ items|length }}개 전부를 <select name="status" style="width:auto;display:inline-block">{% for s,l in [('soldout','품절 표시(취소선·가격 삭제)'),('published','게시중'),('hidden','숨김'),('sold','판매완료(숨김)')] %}<option value="{{ s }}">{{ l }}</option>{% endfor %}</select>
+  <button class="btn pri sm">일괄 변경</button></form>{% endif %}
 <table><tr><th></th><th>이름</th><th class="n">재고</th><th class="n">판매가</th><th>상태</th></tr>
 {% for p in items %}<tr><td>{% if p.photos %}<img class="thumb" src="/img/{{ p.photos[0].id }}?t=1">{% endif %}</td>
 <td><a href="/staff/products/{{ p.id }}">{{ p.title_ko }}</a></td><td class="n">{{ p.qty|won }}</td><td class="n">{{ p.price|won if p.price is not none else '문의' }}</td>
 <td><form method="post" action="/staff/products/{{ p.id }}/status"><select name="status" onchange="this.form.submit()" style="width:auto">
-{% for s,l in [('draft','작성중'),('published','게시중'),('negotiating','협의중'),('agreed','거래합의'),('sold','판매완료'),('hidden','숨김')] %}<option value="{{ s }}" {{ 'selected' if p.status==s }}>{{ l }}</option>{% endfor %}</select></form></td></tr>{% endfor %}</table>
+{% for s,l in [('draft','작성중'),('published','게시중'),('negotiating','협의중'),('agreed','거래합의'),('soldout','품절 표시(취소선)'),('sold','판매완료(숨김)'),('hidden','숨김')] %}<option value="{{ s }}" {{ 'selected' if p.status==s }}>{{ l }}</option>{% endfor %}</select></form></td></tr>{% endfor %}</table>
 {% endblock %}

@@ -67,7 +67,7 @@ def new_thread(pid: int, request: Request, kind: str = Form(...), unit_price: in
     if redir:
         return redir
     p = db.get(Product, pid)
-    if not p or kind not in ("offer", "inquiry", "photo"):
+    if not p or p.status == "soldout" or kind not in ("offer", "inquiry", "photo"):
         return RedirectResponse("/", 303)
     message = message.strip()[:3000]
     if kind == "offer":

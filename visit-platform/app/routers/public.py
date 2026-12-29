@@ -11,7 +11,7 @@ from .. import config
 from ..ranking import sort_servers, sort_memory
 
 router = APIRouter()
-VISIBLE = ("published", "negotiating", "agreed")
+VISIBLE = ("published", "negotiating", "agreed", "soldout")   # soldout = 품절 표시(취소선, 가격 없음)
 PAGE = 50
 
 
@@ -30,7 +30,14 @@ def home(request: Request, cat: str = "", q: str = "", page: int = 1, db: Sessio
     if grouped:   # 서버 본체·메모리: 브랜드별 묶음 (전부 읽어 파이썬에서 정렬)
         items = (sort_servers if cat == "server" else sort_memory)(db.scalars(stmt).all())
         per = 300   # 브랜드 묶음이 한 화면에 이어서 보이도록 크게
-        items = items[(max(page, 1) - 1) * per:max(page, 1) * per]
+        out, grp = [], []                      # 브랜드 묶음 안에서 품절 표시는 맨 뒤로
+        for p in items + [None]:
+            if p is None or (grp and p._brand != grp[0]._brand):
+                out += [x for x in grp if x.status != "soldout"] + [x for x in grp if x.status == "soldout"]
+                grp = []
+            if p is not None:
+                grp.append(p)
+        items = out[(max(page, 1) - 1) * per:max(page, 1) * per]
         pages = (total + per - 1) // per
     else:
         items = db.scalars(stmt.order_by(Product.category, Product.title_ko).limit(PAGE).offset((max(page, 1) - 1) * PAGE)).all()
