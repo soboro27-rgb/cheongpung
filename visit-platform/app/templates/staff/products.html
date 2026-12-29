@@ -9,9 +9,9 @@
   <input type="hidden" name="q" value="{{ q }}"><input type="hidden" name="cat" value="{{ cat }}">
   검색된 {{ items|length }}개 전부를 <select name="status" style="width:auto;display:inline-block">{% for s,l in [('soldout','품절 표시(취소선·가격 삭제)'),('published','게시중'),('hidden','숨김'),('sold','판매완료(숨김)')] %}<option value="{{ s }}">{{ l }}</option>{% endfor %}</select>
   <button class="btn pri sm">일괄 변경</button></form>{% endif %}
-<table><tr><th></th><th>이름</th><th class="n">재고</th><th class="n">판매가</th><th>상태</th></tr>
-{% for p in items %}<tr><td>{% if p.photos %}<img class="thumb" src="/img/{{ p.photos[0].id }}?t=1">{% endif %}</td>
-<td><a href="/staff/products/{{ p.id }}">{{ p.title_ko }}</a></td><td class="n">{{ p.qty|won }}</td><td class="n">{{ p.price|won if p.price is not none else '문의' }}</td>
-<td><form method="post" action="/staff/products/{{ p.id }}/status"><select name="status" onchange="this.form.submit()" style="width:auto">
+<table class="stack"><tr><th></th><th>이름</th><th class="n">재고</th><th class="n">판매가</th><th>상태</th></tr>
+{% for p in items %}<tr><td data-label="사진">{% if p.photos %}<img class="thumb" src="/img/{{ p.photos[0].id }}?t=1">{% endif %}</td>
+<td data-label="이름"><a href="/staff/products/{{ p.id }}">{{ p.title_ko }}</a></td><td class="n" data-label="재고">{{ p.qty|won }}</td><td class="n" data-label="판매가">{{ p.price|won if p.price is not none else '문의' }}</td>
+<td data-label="상태"><form method="post" action="/staff/products/{{ p.id }}/status"><select name="status" onchange="this.form.submit()" style="width:auto">
 {% for s,l in [('draft','작성중'),('published','게시중'),('negotiating','협의중'),('agreed','거래합의'),('soldout','품절 표시(취소선)'),('sold','판매완료(숨김)'),('hidden','숨김')] %}<option value="{{ s }}" {{ 'selected' if p.status==s }}>{{ l }}</option>{% endfor %}</select></form></td></tr>{% endfor %}</table>
 {% endblock %}

@@ -6,13 +6,13 @@
   <a class="chip" href="/staff/users">가입 승인{% if pending_users %} ({{ pending_users }}){% endif %}</a>
   <a class="chip" href="/staff/products">상품 관리</a><a class="chip" href="/staff/products/new">+ 입고 등록</a><a class="chip" href="/staff/import">판매 리스트 불러오기</a>
 </div>
-{% if threads %}<table>
+{% if threads %}<table class="stack">
 {% for th in threads %}<tr class="{{ 'unread' if th.staff_unread }}">
-  <td><span class="pill ai">{{ {'offer':'제안','inquiry':'문의','photo':'사진요청'}[th.kind] }}</span></td>
-  <td>{{ th.buyer.company }}<br><small style="color:var(--tx2)">{{ th.buyer.country }}</small></td>
-  <td><a href="/staff/t/{{ th.id }}">{{ th.product.title_ko }}</a></td>
-  <td class="n">{% if th.unit_price %}₩{{ th.unit_price|won }} × {{ th.qty|won }}{% endif %}</td>
-  <td><span class="pill {{ 'ok' if th.status in ('accepted','answered') else ('bad' if th.status=='rejected' else 'wait') }}">{{ {'pending':'대기','countered':'역제안함','accepted':'수락','rejected':'거절','open':'미답변','answered':'답변함'}[th.status] }}</span></td>
-  <td class="hide">{{ th.updated_at.strftime('%m-%d %H:%M') }}</td>
+  <td data-label="구분"><span class="pill ai">{{ {'offer':'제안','inquiry':'문의','photo':'사진요청'}[th.kind] }}</span></td>
+  <td data-label="고객">{{ th.buyer.company }}<br><small style="color:var(--tx2)">{{ th.buyer.country }}</small></td>
+  <td data-label="상품"><a href="/staff/t/{{ th.id }}">{{ th.product.title_ko }}</a></td>
+  <td class="n" data-label="제안">{% if th.unit_price %}₩{{ th.unit_price|won }} × {{ th.qty|won }}{% endif %}</td>
+  <td data-label="상태"><span class="pill {{ 'ok' if th.status in ('accepted','answered') else ('bad' if th.status=='rejected' else 'wait') }}">{{ {'pending':'대기','countered':'역제안함','accepted':'수락','rejected':'거절','open':'미답변','answered':'답변함'}[th.status] }}</span></td>
+  <td class="hide" data-label="시각">{{ th.updated_at.strftime('%m-%d %H:%M') }}</td>
 </tr>{% endfor %}</table>{% else %}<p>아직 없습니다.</p>{% endif %}
 {% endblock %}
