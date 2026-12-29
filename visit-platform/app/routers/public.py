@@ -41,10 +41,11 @@ def home(request: Request, cat: str = "", q: str = "", page: int = 1, db: Sessio
         pages = (total + per - 1) // per
     else:
         items = db.scalars(stmt.order_by(Product.category, Product.title_ko).limit(PAGE).offset((max(page, 1) - 1) * PAGE)).all()
+    counts = dict(db.execute(select(Product.category, func.count()).where(Product.status.in_(VISIBLE), Product.status != "soldout").group_by(Product.category)).all())
     offered = set()
     if user:
         offered = set(db.scalars(select(Thread.product_id).where(Thread.buyer_id == user.id, Thread.kind == "offer")))
-    return render(request, "list.html", user, items=items, cat=cat, q=q, page=page, total=total, pages=pages, offered=offered, grouped=grouped)
+    return render(request, "list.html", user, items=items, cat=cat, q=q, page=page, total=total, pages=pages, offered=offered, grouped=grouped, counts=counts)
 
 
 @router.get("/p/{pid}")

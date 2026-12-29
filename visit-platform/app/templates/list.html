@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 {% block body %}
+{% if not q and not cat and page==1 %}<div class="hero"><h1>{{ site_name }}</h1><p>{{ t('tagline') }}</p>
+  <div class="stats">{% for c in ['server','memory','cpu','gpu'] %}<div class="stat"><b>{{ counts.get(c,0) }}</b>{{ t('cat_'+c) }}</div>{% endfor %}</div></div>{% endif %}
 <form method="get" class="row" style="margin-bottom:6px">
   <input type="hidden" name="cat" value="{{ cat }}">
   <textarea name="q" rows="1" style="min-height:0;flex:4" placeholder="{{ t('search_ph') }}">{{ q }}</textarea>
   <button class="btn pri" style="flex:0 0 auto">{{ t('search') }}</button>
 </form>
 <div class="chips">
-  <a class="chip {{ 'on' if not cat }}" href="/?q={{ q|urlencode }}">{{ t('all') }}</a>
-  {% for c in ['server','memory','cpu','gpu'] %}<a class="chip {{ 'on' if cat==c }}" href="/?cat={{ c }}&q={{ q|urlencode }}">{{ t('cat_'+c) }}</a>{% endfor %}
-  <span style="color:var(--tx2);align-self:center">{{ total }}</span>
+  <a class="chip {{ 'on' if not cat }}" href="/?q={{ q|urlencode }}">{{ t('all') }}<i>{{ counts.values()|sum }}</i></a>
+  {% for c in ['server','memory','cpu','gpu'] %}<a class="chip {{ 'on' if cat==c }}" href="/?cat={{ c }}&q={{ q|urlencode }}">{{ t('cat_'+c) }}<i>{{ counts.get(c,0) }}</i></a>{% endfor %}
 </div>
 {% if items %}
 <table class="plist">
