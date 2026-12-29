@@ -11,7 +11,7 @@
   <span style="color:var(--tx2);align-self:center">{{ total }}</span>
 </div>
 {% if items %}
-<table>
+<table class="plist">
 <tr><th style="width:56px"></th><th>{{ t('col_item') }}</th><th class="n">{{ t('col_stock') }}</th><th class="n">{{ t('col_price') }}</th><th></th></tr>
 {% set ns = namespace(b='') %}
 {% for p in items %}

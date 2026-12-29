@@ -50,3 +50,44 @@ dialog::backdrop{background:rgba(15,42,74,.4)}
 .err{color:var(--bad);margin:6px 0}
 
 tr.brandrow td{background:#eef2f7;color:#0F2A4A;font-size:14px;padding:8px 10px;border-bottom:2px solid #0F2A4A}
+
+/* ---------- 모바일 ---------- */
+html{-webkit-text-size-adjust:100%}
+main,td,th,.msg,h1,h2{overflow-wrap:anywhere}
+img{max-width:100%;height:auto}
+@media(max-width:640px){
+  body{font-size:15px}
+  header.top .in{padding:8px 12px;gap:6px 12px}
+  .logo{font-size:16px}.logo small{display:none}
+  header.top .in nav{order:3}
+  .langs a{margin-left:6px}
+  main{padding:12px 12px 48px}
+  h1{font-size:18px}h2{font-size:15px}
+  input,select,textarea{font-size:16px}          /* iOS 자동 확대 방지 */
+  .btn{padding:10px 14px;min-width:0}
+  .actions .btn,.actions form{flex:1 1 40%}.actions form .btn{width:100%}
+  .price{font-size:20px}
+  .msg{max-width:96%}
+  .chip{padding:5px 11px}
+  .row>*{flex:1 1 100%}
+  th,td{padding:7px 6px}
+  main table:not(.plist){display:block;overflow-x:auto;font-size:13px}
+  .spec{display:table!important}.spec td:first-child{width:40%}
+  /* 상품 목록: 한 줄 카드 */
+  table.plist{display:block;border:0;background:transparent}
+  table.plist tr:first-child{display:none}
+  table.plist tr{display:grid;grid-template-columns:52px 1fr auto;column-gap:10px;row-gap:2px;align-items:center;
+    background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px;margin-bottom:8px}
+  table.plist tr:hover td{background:transparent}
+  table.plist td{border:0;padding:0;display:block;text-align:left}
+  table.plist td:nth-child(1){grid-row:1/3;grid-column:1}
+  table.plist td:nth-child(2){grid-column:2/4;font-size:14px;line-height:1.35}
+  table.plist td:nth-child(3){grid-column:2;color:var(--tx2);font-size:13px}
+  table.plist td:nth-child(3)::before{content:"× "}
+  table.plist td:nth-child(4){grid-column:3;text-align:right;font-weight:700;font-size:15px;white-space:nowrap}
+  table.plist td:nth-child(5){display:none}
+  table.plist tr.brandrow{display:block;background:#eef2f7;border:0;border-bottom:2px solid var(--navy);border-radius:0;padding:0;margin:14px 0 8px}
+  table.plist tr.brandrow td{display:block;grid-column:auto;padding:7px 8px;background:transparent;border:0}
+  table.plist tr.brandrow td::before{content:none}
+  .thumb{width:52px;height:52px}
+}
