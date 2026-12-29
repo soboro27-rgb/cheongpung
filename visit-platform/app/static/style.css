@@ -163,3 +163,12 @@ tr.soldrow td{color:#94A3B8}tr.soldrow a{color:#94A3B8}tr.soldrow .thumb,tr.sold
   table.plist td:nth-child(3){font-family:var(--mono)}
   table.plist tr:not(.brandrow):hover td:first-child{box-shadow:none}
 }
+@media(max-width:640px){
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+  .stat{padding:6px 4px;text-align:center;font-size:11px;white-space:nowrap}
+  .stat b{font-size:15px}
+  .hero{padding:14px 12px}.hero h1{font-size:17px}
+  header.top .in{gap:4px 10px}
+  header.top nav a{margin-right:10px}
+  input[name=q],textarea[name=q]{font-size:14px}
+}
