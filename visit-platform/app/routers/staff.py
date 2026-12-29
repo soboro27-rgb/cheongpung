@@ -213,10 +213,13 @@ async def user_new(request: Request, db: Session = Depends(get_db)):
     if err:
         return render(request, "staff/user_new.html", st, err=err, form=form)
     pw = pw or "".join(secrets.choice(_PW_CHARS) for _ in range(10))
+    is_staff = bool(f.get("as_staff"))
     u = User(email=email, pw_hash=hash_pw(pw), company=company[:200], country=form["country"][:100],
-             lang=form["lang"], status="approved")
+             lang=form["lang"], status="approved", role="staff" if is_staff else "buyer")
     db.add(u)
     db.commit()
+    if is_staff:
+        return render(request, "staff/staff_created.html", st, u=u, password=pw, site_url=config.SITE_URL)
     return render(request, "staff/invite.html", st, **invite_context(u, pw, form["phone"]), created=True)
 
 

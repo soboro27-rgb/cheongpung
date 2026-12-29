@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/staff/users/new">← 계정 만들기</a></p>
+<h1>직원 계정을 만들었습니다 — {{ u.company }}</h1>
+<div class="card" style="max-width:560px">
+<p>로그인 주소 <b>{{ site_url }}/login</b><br>아이디 <b>{{ u.email }}</b><br>비밀번호 <b style="font-family:monospace;font-size:18px">{{ password }}</b></p>
+<p style="color:#B45309;font-size:13px">비밀번호는 이 화면에서만 보입니다. 이 계정은 직원과 같은 권한(상품 등록·수정·삭제, 가격, 고객 관리)이 있으니 믿을 수 있는 곳에만 전달하세요.</p>
+</div>
+{% endblock %}

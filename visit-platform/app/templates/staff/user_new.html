@@ -3,6 +3,7 @@
 <p><a href="/staff/users">← 가입 승인</a></p><h1>고객 계정 만들기</h1>
 <form method="post" action="/staff/users/new" class="card" style="max-width:520px">
 {% if err %}<div class="err">{{ err }}</div>{% endif %}
+<label style="display:flex;gap:8px;align-items:center;color:var(--tx);background:#FFF8E1;padding:8px;border-radius:6px"><input type="checkbox" name="as_staff" value="1" style="width:auto"> 직원 계정으로 만들기 (상품 등록·가격·고객 관리 전체 권한)</label>
 <label>회사명</label><input name="company" required value="{{ form.get('company','') }}">
 <label>이메일 (로그인 아이디)</label><input name="email" type="email" required value="{{ form.get('email','') }}">
 <label>비밀번호 (비워 두면 자동 생성)</label><input name="password" autocomplete="off" placeholder="8자 이상">

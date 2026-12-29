@@ -78,6 +78,11 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
     assert "<s>" in lst and f"/p/{pid}" in lst
     r = ok(buyer.post(f"/p/{pid}/thread", data={"kind": "offer", "unit_price": "1", "qty": "1"}))
     assert "btn_offer" not in ok(buyer.get(f"/p/{pid}")).text
+    r = ok(staff.post("/staff/users/new", data={"company": "Agent", "email": "agent@corp.test", "password": "agentpass99", "as_staff": "1", "lang": "ko"}))
+    assert "직원 계정을 만들었습니다" in r.text
+    with TestClient(app, follow_redirects=False) as ag:
+        ok(ag.post("/login", data={"email": "agent@corp.test", "password": "agentpass99"}))
+        assert ag.get("/staff/products").status_code == 200
     pid1 = int(re.findall(r'/p/(\d+)', home)[0])
     im = ok(buyer.get(re.search(r'/img/(\d+)\?t=1', home).group(0)))
     assert im.headers["content-type"] == "image/jpeg" and len(im.content) < 30000
