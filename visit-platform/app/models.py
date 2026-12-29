@@ -61,6 +61,17 @@ class Photo(Base):
     pos: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class ThreadPhoto(Base):
+    """고객 요청(실물사진)에 직원이 올려준 사진. 해당 고객과 직원만 볼 수 있다."""
+    __tablename__ = "thread_photos"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    thread_id: Mapped[int] = mapped_column(ForeignKey("threads.id"), index=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    thumb: Mapped[bytes] = mapped_column(LargeBinary)
+    pos: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
 class Wish(Base):
     __tablename__ = "wishes"
     __table_args__ = (UniqueConstraint("user_id", "product_id"),)
@@ -70,7 +81,7 @@ class Wish(Base):
 
 
 class Thread(Base):
-    """가격 제안(offer) 또는 문의(inquiry) 하나."""
+    """가격 제안(offer)·문의(inquiry)·실물사진 요청(photo) 하나."""
     __tablename__ = "threads"
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
@@ -88,6 +99,7 @@ class Thread(Base):
     product: Mapped[Product] = relationship()
     buyer: Mapped[User] = relationship()
     messages: Mapped[list["Message"]] = relationship(order_by="Message.id", cascade="all, delete-orphan")
+    photos: Mapped[list["ThreadPhoto"]] = relationship(order_by="ThreadPhoto.id", cascade="all, delete-orphan")
 
 
 class Message(Base):

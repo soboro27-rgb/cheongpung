@@ -9,6 +9,8 @@
 <div class="card" style="margin:10px 0"><b>{{ t('counter_price') }}: ₩{{ th.counter_price|won }}</b> ({{ t('vat_excl') }})
   <form method="post" action="/t/{{ th.id }}/accept" style="margin-top:8px"><button class="btn teal">{{ t('accept_counter') }}</button></form></div>
 {% endif %}
+{% if th.photos %}<h2>{{ t('photos_here') }}</h2>
+<div class="gallery">{% for ph in th.photos %}<a href="/tphoto/{{ ph.id }}" target="_blank"><img src="/tphoto/{{ ph.id }}?t=1" alt=""></a>{% endfor %}</div>{% endif %}
 {% for m in th.messages %}{% set txt, auto = m.text_for(lang) %}
 <div class="msg {{ m.sender }}"><small>{{ t('you') if m.sender=='buyer' else t('seller') }} · {{ m.created_at.strftime('%Y-%m-%d %H:%M') }}{% if auto %} · {{ t('auto_translated') }}{% endif %}</small>{{ txt }}
 {% if auto %}<details><summary style="font-size:11px;color:var(--tx2)">{{ t('show_original') }}</summary>{{ m.orig }}</details>{% endif %}</div>

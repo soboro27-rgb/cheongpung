@@ -3,7 +3,7 @@
 <p><a href="/staff">← 목록</a></p>
 <h1>{{ th.product.title_ko }} <a class="btn sm" href="/staff/products/{{ th.product.id }}">상품</a></h1>
 <p>{{ th.buyer.company }} ({{ th.buyer.country }}, {{ th.buyer.lang }}) · {{ th.buyer.email }}<br>
-  <span class="pill ai">{{ '제안' if th.kind=='offer' else '문의' }}</span>
+  <span class="pill ai">{{ {'offer':'제안','inquiry':'문의','photo':'사진요청'}[th.kind] }}</span>
   {% if th.unit_price %}<b>₩{{ th.unit_price|won }} × {{ th.qty|won }} = ₩{{ (th.unit_price*th.qty)|won }}</b>
   {% if th.product.price %}(판매가 ₩{{ th.product.price|won }}, 재고 {{ th.product.qty|won }}){% endif %}{% endif %}
   {% if th.counter_price %} · 역제안 ₩{{ th.counter_price|won }}{% endif %}</p>
@@ -12,6 +12,14 @@
 {% if auto %}<details><summary style="font-size:11px;color:var(--tx2)">원문 ({{ m.lang }})</summary>{{ m.orig }}</details>{% endif %}
 {% if m.sender=='buyer' and m.lang!='ko' and not auto %}<small>(번역 안 됨: 번역 키 없음 또는 실패)</small>{% endif %}</div>
 {% endfor %}
+<div class="card" style="margin:12px 0"><b>실물사진 {% if th.kind=='photo' and th.status=='open' %}<span class="pill wait">요청 대기</span>{% endif %}</b>
+  {% if th.photos %}<div class="gallery" style="margin:8px 0">{% for ph in th.photos %}<span style="display:inline-block;position:relative"><img src="/tphoto/{{ ph.id }}?t=1" alt="" style="max-width:140px">
+    <form method="post" action="/staff/t/{{ th.id }}/photo-del/{{ ph.id }}" style="position:absolute;top:2px;right:2px" onsubmit="return confirm('이 사진을 삭제할까요?')"><button class="btn sm bad" style="padding:0 6px">✕</button></form></span> {% endfor %}</div>{% endif %}
+  <form method="post" action="/staff/t/{{ th.id }}/photos" enctype="multipart/form-data">
+    <input type="file" name="photos" accept="image/*" multiple required style="margin:6px 0">
+    <textarea name="message" placeholder="사진과 함께 보낼 말 (한국어, 선택 · 자동 번역)" rows="2"></textarea>
+    <label style="display:block;margin:6px 0"><input type="checkbox" name="to_product" value="1" style="width:auto"> 상품 사진에도 추가 (다른 고객에게도 보임)</label>
+    <button class="btn pri">사진 올리기</button></form></div>
 {% if th.kind == 'offer' %}
 <div class="card" style="margin:12px 0"><form method="post" action="/staff/t/{{ th.id }}/decide">
   <label>고객에게 보낼 말 (한국어로 쓰면 자동 번역, 선택)</label><textarea name="message"></textarea>

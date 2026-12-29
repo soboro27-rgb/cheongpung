@@ -58,6 +58,20 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
         assert anon.get(f"/t/{tid}").headers["location"] == "/login"
         r = anon.post("/login", data={"email": "mike@corp.test", "password": "longenough1"})
         assert r.headers["location"] == f"/t/{tid}", r.headers
+    # 실물사진 요청 → 직원 업로드 → 고객만 열람
+    from PIL import Image
+    import io as _io
+    r = ok(buyer.post(f"/p/{pid}/thread", data={"kind": "photo", "message": ""}))
+    ptid = int(r.headers["location"].split("/")[-1])
+    assert "사진요청" in ok(staff.get("/staff")).text and "Photo request" in ok(buyer.get("/me")).text
+    jb = _io.BytesIO(); Image.new("RGB", (200, 100), "red").save(jb, "JPEG")
+    ok(staff.post(f"/staff/t/{ptid}/photos", data={"message": "찍었습니다"}, files=[("photos", ("a.jpg", jb.getvalue(), "image/jpeg"))]))
+    tp = ok(buyer.get(f"/t/{ptid}")).text
+    phid = int(re.search(r"/tphoto/(\d+)", tp).group(1))
+    assert ok(buyer.get(f"/tphoto/{phid}")).headers["content-type"] == "image/jpeg"
+    with TestClient(app, follow_redirects=False) as anon:
+        assert anon.get(f"/tphoto/{phid}").status_code == 404
+    assert "Answered" in tp
     pid1 = int(re.findall(r'/p/(\d+)', home)[0])
     im = ok(buyer.get(re.search(r'/img/(\d+)\?t=1', home).group(0)))
     assert im.headers["content-type"] == "image/jpeg" and len(im.content) < 30000

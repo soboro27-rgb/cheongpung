@@ -14,6 +14,7 @@
     <div class="actions">
       <form method="post" action="/p/{{ p.id }}/wish"><button class="btn">{{ t('btn_wished') if wished else t('btn_wish') }}</button></form>
       {% if p.price is not none %}<button class="btn pri" onclick="document.getElementById('dOffer').showModal()">{{ t('btn_offer') }}</button>{% endif %}
+      <button class="btn" onclick="document.getElementById('dPhoto').showModal()">{{ t('btn_photo') }}</button>
       <button class="btn" onclick="document.getElementById('dInq').showModal()">{{ t('btn_inquiry') }}</button>
     </div>
     <h2>{{ t('spec') }}</h2>
@@ -32,6 +33,12 @@
   <label>{{ t('unit_price') }}</label><input name="unit_price" type="number" min="1" required id="up" value="{{ p.price or '' }}" oninput="tot()">
   <label>{{ t('quantity') }}</label><input name="qty" type="number" min="1" max="{{ p.qty if p.qty>0 else 1000000 }}" required id="q" value="1" oninput="tot()">
   <p>{{ t('total') }}: ₩<b id="tt">0</b></p>
+  <label>{{ t('message_opt') }}</label><textarea name="message"></textarea>
+  <p><button class="btn pri">{{ t('send') }}</button> <button type="button" class="btn" onclick="this.closest('dialog').close()">✕</button></p>
+</form></dialog>
+<dialog id="dPhoto"><form method="post" action="/p/{{ p.id }}/thread">
+  <h2 style="margin-top:0">{{ t('photo_title') }}</h2><input type="hidden" name="kind" value="photo">
+  <p style="color:var(--tx2)">{{ t('photo_hint') }}</p>
   <label>{{ t('message_opt') }}</label><textarea name="message"></textarea>
   <p><button class="btn pri">{{ t('send') }}</button> <button type="button" class="btn" onclick="this.closest('dialog').close()">✕</button></p>
 </form></dialog>

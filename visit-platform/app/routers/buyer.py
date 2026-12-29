@@ -67,14 +67,14 @@ def new_thread(pid: int, request: Request, kind: str = Form(...), unit_price: in
     if redir:
         return redir
     p = db.get(Product, pid)
-    if not p or kind not in ("offer", "inquiry"):
+    if not p or kind not in ("offer", "inquiry", "photo"):
         return RedirectResponse("/", 303)
     message = message.strip()[:3000]
     if kind == "offer":
         if not unit_price or unit_price <= 0 or not qty or qty <= 0 or qty > 1_000_000 or unit_price > 10_000_000_000:
             flash(request, "bad_input")
             return RedirectResponse(f"/p/{pid}", 303)
-    elif not message:
+    elif kind == "inquiry" and not message:
         flash(request, "bad_input")
         return RedirectResponse(f"/p/{pid}", 303)
     th = Thread(product_id=pid, buyer_id=u.id, kind=kind, unit_price=unit_price if kind == "offer" else None,
@@ -85,7 +85,7 @@ def new_thread(pid: int, request: Request, kind: str = Form(...), unit_price: in
     th.product = p
     if message:
         _add_message(db, th, "buyer", message, get_lang(request, u))
-    if p.status == "published":
+    if p.status == "published" and kind == "offer":
         p.status = "negotiating"
     db.commit()
     flash(request, "flash_sent")

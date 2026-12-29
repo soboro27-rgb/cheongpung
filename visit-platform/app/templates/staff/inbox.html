@@ -2,13 +2,13 @@
 {% block body %}
 <h1>받은 제안·문의</h1>
 <div class="chips">
-  <a class="chip {{ 'on' if tab=='all' }}" href="/staff">전체</a><a class="chip {{ 'on' if tab=='offer' }}" href="/staff?tab=offer">제안</a><a class="chip {{ 'on' if tab=='inquiry' }}" href="/staff?tab=inquiry">문의</a>
+  <a class="chip {{ 'on' if tab=='all' }}" href="/staff">전체</a><a class="chip {{ 'on' if tab=='offer' }}" href="/staff?tab=offer">제안</a><a class="chip {{ 'on' if tab=='inquiry' }}" href="/staff?tab=inquiry">문의</a><a class="chip {{ 'on' if tab=='photo' }}" href="/staff?tab=photo">사진요청</a>
   <a class="chip" href="/staff/users">가입 승인{% if pending_users %} ({{ pending_users }}){% endif %}</a>
   <a class="chip" href="/staff/products">상품 관리</a><a class="chip" href="/staff/products/new">+ 입고 등록</a><a class="chip" href="/staff/import">판매 리스트 불러오기</a>
 </div>
 {% if threads %}<table>
 {% for th in threads %}<tr class="{{ 'unread' if th.staff_unread }}">
-  <td><span class="pill ai">{{ '제안' if th.kind=='offer' else '문의' }}</span></td>
+  <td><span class="pill ai">{{ {'offer':'제안','inquiry':'문의','photo':'사진요청'}[th.kind] }}</span></td>
   <td>{{ th.buyer.company }}<br><small style="color:var(--tx2)">{{ th.buyer.country }}</small></td>
   <td><a href="/staff/t/{{ th.id }}">{{ th.product.title_ko }}</a></td>
   <td class="n">{% if th.unit_price %}₩{{ th.unit_price|won }} × {{ th.qty|won }}{% endif %}</td>

@@ -4,7 +4,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select, or_, func
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import User, Product, Wish, Thread, Photo, LANGS, CATEGORIES
+from ..models import User, Product, Wish, Thread, Photo, ThreadPhoto, LANGS, CATEGORIES
 from ..auth import current_user, hash_pw, check_pw, read_invite_token
 from ..web import render, flash
 from .. import config
@@ -142,6 +142,17 @@ def img(photo_id: int, request: Request, t: int = 0, db: Session = Depends(get_d
         u = current_user(request, db)
         if not (u and u.role == "staff"):
             return Response(status_code=404)
+    return Response(ph.thumb if t else ph.data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/tphoto/{photo_id}")
+def tphoto(photo_id: int, request: Request, t: int = 0, db: Session = Depends(get_db)):
+    """직원이 고객 요청에 올려준 실물사진: 요청한 고객 본인과 직원만."""
+    ph = db.get(ThreadPhoto, photo_id)
+    u = current_user(request, db)
+    th = db.get(Thread, ph.thread_id) if ph else None
+    if not (th and u and (u.role == "staff" or th.buyer_id == u.id)):
+        return Response(status_code=404)
     return Response(ph.thumb if t else ph.data, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 

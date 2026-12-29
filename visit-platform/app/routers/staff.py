@@ -5,7 +5,7 @@ from fastapi.responses import RedirectResponse, JSONResponse
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from ..database import get_db
-from ..models import User, LANGS, Product, Photo, Thread, Message, now, CATEGORIES
+from ..models import User, LANGS, Product, Photo, Thread, ThreadPhoto, Message, now, CATEGORIES
 from ..auth import require_staff, hash_pw, make_invite_token
 from ..web import render, flash, make_photo
 from ..i18n import SPEC_FIELDS, tr
@@ -23,7 +23,7 @@ HANGUL = re.compile(r"[가-힣]")
 def inbox(request: Request, tab: str = "all", db: Session = Depends(get_db)):
     u = require_staff(request, db)
     stmt = select(Thread).order_by(Thread.staff_unread.desc(), Thread.updated_at.desc())
-    if tab in ("offer", "inquiry"):
+    if tab in ("offer", "inquiry", "photo"):
         stmt = stmt.where(Thread.kind == tab)
     threads = db.scalars(stmt.limit(300)).all()
     pending_users = db.scalar(select(func.count()).select_from(User).where(User.status == "pending", User.role == "buyer"))
@@ -65,10 +65,58 @@ def reply(tid: int, request: Request, message: str = Form(...), db: Session = De
     th = db.get(Thread, tid)
     if th and message.strip():
         _add_message(db, th, "staff", message[:3000], "ko")
-        if th.kind == "inquiry":
+        if th.kind in ("inquiry", "photo"):
             th.status = "answered"
         th.buyer_unread = True
         th.updated_at = now()
+        db.commit()
+    return RedirectResponse(f"/staff/t/{tid}", 303)
+
+
+@router.post("/t/{tid}/photos")
+async def thread_photos(tid: int, request: Request, db: Session = Depends(get_db)):
+    """실물사진 요청에 직원이 사진 업로드. (선택) 상품 사진에도 같이 추가."""
+    require_staff(request, db)
+    th = db.get(Thread, tid)
+    if not th:
+        return RedirectResponse("/staff", 303)
+    f = await request.form()
+    to_product = bool(f.get("to_product"))
+    pos = len(th.photos)
+    ppos = len(th.product.photos)
+    added = 0
+    for up in f.getlist("photos"):
+        if hasattr(up, "read"):
+            data = await up.read()
+            if data:
+                try:
+                    big, small = make_photo(data)
+                except Exception:
+                    continue
+                db.add(ThreadPhoto(thread_id=th.id, data=big, thumb=small, pos=pos))
+                pos += 1
+                added += 1
+                if to_product:
+                    db.add(Photo(product_id=th.product_id, data=big, thumb=small, pos=ppos))
+                    ppos += 1
+    if added:
+        msg = (f.get("message") or "").strip()[:3000]
+        if msg:
+            _add_message(db, th, "staff", msg, "ko")
+        if th.kind in ("photo", "inquiry"):
+            th.status = "answered"
+        th.buyer_unread = True
+        th.updated_at = now()
+    db.commit()
+    return RedirectResponse(f"/staff/t/{tid}", 303)
+
+
+@router.post("/t/{tid}/photo-del/{phid}")
+def thread_photo_del(tid: int, phid: int, request: Request, db: Session = Depends(get_db)):
+    require_staff(request, db)
+    ph = db.get(ThreadPhoto, phid)
+    if ph and ph.thread_id == tid:
+        db.delete(ph)
         db.commit()
     return RedirectResponse(f"/staff/t/{tid}", 303)
 
