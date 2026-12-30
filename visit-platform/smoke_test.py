@@ -83,6 +83,19 @@ with TestClient(app, follow_redirects=False) as staff, TestClient(app, follow_re
     with TestClient(app, follow_redirects=False) as ag:
         ok(ag.post("/login", data={"email": "agent@corp.test", "password": "agentpass99"}))
         assert ag.get("/staff/products").status_code == 200
+    # 수량 조정: -1, 0이 되면 품절 표시, 다시 +1 하면 게시중
+    from app.database import SessionLocal as _SL
+    from app.models import Product as _P
+    with _SL() as _db:
+        _p = _P(category="server", title_ko="QTYTEST x", specs={}, qty=2, price=1000, status="published", search="qtytest")
+        _db.add(_p); _db.commit(); qid = _p.id
+    ok(staff.post(f"/staff/products/{qid}/qty", data={"delta": "-1"}))
+    ok(staff.post(f"/staff/products/{qid}/qty", data={"qty": "0"}))
+    with _SL() as _db:
+        assert _db.get(_P, qid).status == "soldout" and _db.get(_P, qid).qty == 0
+    ok(staff.post(f"/staff/products/{qid}/qty", data={"delta": "1"}))
+    with _SL() as _db:
+        assert _db.get(_P, qid).status == "published" and _db.get(_P, qid).qty == 1
     pid1 = int(re.findall(r'/p/(\d+)', home)[0])
     im = ok(buyer.get(re.search(r'/img/(\d+)\?t=1', home).group(0)))
     assert im.headers["content-type"] == "image/jpeg" and len(im.content) < 30000

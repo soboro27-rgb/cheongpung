@@ -357,6 +357,22 @@ async def product_save(request: Request, db: Session = Depends(get_db)):
     return RedirectResponse("/staff/products", 303)
 
 
+@router.post("/products/{pid}/qty")
+def product_qty(pid: int, request: Request, qty: int | None = Form(None), delta: int | None = Form(None), db: Session = Depends(get_db)):
+    """재고 수량 조정 (직접 입력 또는 ±n). 0이 되면 품절 표시, 다시 채우면 게시중으로."""
+    require_staff(request, db)
+    p = db.get(Product, pid)
+    if p:
+        new = qty if qty is not None else (p.qty or 0) + (delta or 0)
+        p.qty = max(0, min(new, 1_000_000))
+        if p.qty == 0 and p.status in ("published", "negotiating", "agreed"):
+            p.status = "soldout"
+        elif p.qty > 0 and p.status == "soldout":
+            p.status = "published"
+        db.commit()
+    return RedirectResponse(request.headers.get("referer") or "/staff/products", 303)
+
+
 @router.post("/products/{pid}/status")
 def product_status(pid: int, request: Request, status: str = Form(...), db: Session = Depends(get_db)):
     require_staff(request, db)
